@@ -112,6 +112,12 @@ Open `port/report.html` in a browser: one page, in plain words, with the result,
 test (click a test to see what it printed on QNX). `python -m landfall report <port folder>` writes it again,
 and it shows the run itself too once `logs/landfall-run.log` is in the folder (as in `examples/`).
 
+Each port folder rebuilds without Landfall: clone the upstream at the listed commit, `git am` the folder's
+`patches/*.patch`, then run `sh <port>/build-qnx.sh` with the SDP environment loaded. Both examples were rebuilt
+this way from clean clones on 14 Dec 2026. On Windows under Git Bash, set `QNX_HOST` and `QNX_TARGET` as `C:/...`
+paths and run the script with Git's own `/usr/bin/sh`, because the SDP's `sh.exe` does not see variables that Git
+Bash exports. From `cmd` after `qnxsdp-env.bat`, the SDP's `sh` works as it is.
+
 If the tests need a command that the target image lacks, `--target-tool NAME=PATH` copies a host file to the
 target as `NAME` and puts it on the tests' `PATH`; the report names it. (libsrtp's run with the SDP's `toybox` as
 `ps` showed that this toybox has no `ps` applet, so the example keeps the run without it.)
