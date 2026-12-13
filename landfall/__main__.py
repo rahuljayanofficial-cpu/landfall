@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 
+from . import report
 from .port import port
 from .sdp import SDP
 from .target import Target
@@ -35,7 +36,12 @@ def main(argv=None):
                    help="a command the tests need that the target lacks, copied to the target (for example ps=<SDP>/target/qnx/x86_64/usr/bin/toybox)")
     p.add_argument("--try", dest="tries", action="append", default=[], metavar="PATCH",
                    help="a later patch (from a person or a model) for the gate; repeat for several, tried in order")
+    r = sub.add_parser("report", help="write report.html again in a port folder (after adding logs/landfall-run.log)")
+    r.add_argument("port_dir")
     a = ap.parse_args(argv)
+    if a.command == "report":
+        print(report.write(a.port_dir))
+        return 0
     if not a.sdp or not a.key:
         ap.error("--sdp and --key are required (or LANDFALL_SDP and LANDFALL_KEY)")
     name = a.name or os.path.basename(a.url.rstrip("/")).removesuffix(".git")

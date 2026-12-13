@@ -6,7 +6,7 @@
  "build_system": "make",
  "toolchain": "QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0",
  "target": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
- "when": "2026-12-13T18:56:24",
+ "when": "2026-12-13T20:22:46",
  "tests": {
   "frozen": 3,
   "frozen_from": "make check",
@@ -32,7 +32,7 @@
    "files": [
     "Makefile"
    ],
-   "commit": "bdae368",
+   "commit": "344e4bc",
    "status": "kept"
   },
   {
@@ -43,7 +43,7 @@
    "files": [
     "src/parsers/parse.h"
    ],
-   "commit": "7b2dc45",
+   "commit": "2440a44",
    "status": "kept"
   },
   {
@@ -94,7 +94,7 @@
    "files": [
     "src/parsers/parse.c"
    ],
-   "commit": "3b5f2ab",
+   "commit": "742c1da",
    "status": "kept",
    "reason": "utests-parse now passes; no test that passed before fails",
    "tests": {
@@ -114,6 +114,9 @@
    "code": 0,
    "signal": 0,
    "last_output": [
+    "\u2022 should be able to parse a GPGGA sentence",
+    "\u2022 should return NULL when sentence type is unknown",
+    "\u2022 should return NULL when checksum is invalid",
     "\u2022 should return NULL when sentence is empty",
     "\u2022 should return NULL when sentence is invalid",
     "\u2022 should return NULL when sentence is NULL"
@@ -125,6 +128,9 @@
    "code": 0,
    "signal": 0,
    "last_output": [
+    "\u2022 should return -1 when minutes is over 59",
+    "\u2022 should return -1 when seconds is over 59",
+    "\u2022 should return -1 on too short string",
     "\u2022 should return -1 on invalid characters",
     "\u2022 should return -1 on empty string",
     "\u2022 should return -1 on NULL"
@@ -136,11 +142,35 @@
    "code": 0,
    "signal": 0,
    "last_output": [
+    "\u2022 should work with empty values",
+    "\u2022 should work with empty values and checksum",
+    "\u2022 _is_value_set()",
     "\u2022 should return 0 when there is a value",
     "\u2022 should return -1 when the string is empty",
     "\u2022 should return -1 on NULL"
    ]
   }
  ],
- "blocking": []
+ "blocking": [],
+ "target_tools": {},
+ "first_run": {
+  "counts": "2 passed, 1 failed, 0 crashed, 0 hung, 0 could not start, 0 lost",
+  "results": [
+   {
+    "name": "utests",
+    "status": "pass",
+    "diagnosis": ""
+   },
+   {
+    "name": "utests-parse",
+    "status": "fail",
+    "diagnosis": "stopped at tests/unit-tests/test_parse.c:22 `mu_assert(\"pos->minutes should be 11.12\", 11.12 == pos->minutes);` (the same message is printed at :30, :38, :46); it compares a floating-point value with == against the literal 11.12, so it needs a bit-exact match; the value is set at src/parsers/parse.c:25 `pos->minutes = atof(cursor);`"
+   },
+   {
+    "name": "utests-nmea",
+    "status": "pass",
+    "diagnosis": ""
+   }
+  ]
+ }
 }

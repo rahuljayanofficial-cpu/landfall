@@ -1,6 +1,6 @@
-From 7b2dc452f7b2e96eb0a0e83be7f4d5aa2609d96d Mon Sep 17 00:00:00 2001
+From 2440a44df5c439f8d8d69cac6daee400e2129757 Mon Sep 17 00:00:00 2001
 From: Landfall <landfall@localhost>
-Date: Sun, 13 Dec 2026 18:55:47 +0530
+Date: Sun, 13 Dec 2026 20:22:20 +0530
 Subject: [PATCH 2/3] landfall R004 xopen-source-value
 
 QNX SDP 8.0's <sys/platform.h> accepts _XOPEN_SOURCE only as 500, 600, 700, so a define without a value gets 700 (the highest it accepts).

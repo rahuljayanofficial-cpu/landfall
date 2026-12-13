@@ -8,7 +8,7 @@ import shutil
 import stat
 import subprocess
 
-from . import cmake as cmakefile, diagnose, discover, rules
+from . import cmake as cmakefile, diagnose, discover, report, rules
 
 GIT = ["git", "-c", "user.name=Landfall", "-c", "user.email=landfall@localhost", "-c", "core.autocrlf=false"]
 MAX_ATTEMPTS = 12
@@ -395,6 +395,7 @@ def finish(run, proj, frozen, status, blocking):
         json.dump(summary, f, indent=1)
     with open(os.path.join(out, "README.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(readme(summary, proj))
+    report.write(out)
     if proj and frozen["count"]:
         with open(os.path.join(out, "run-tests-qnx.sh"), "w", newline="\n") as f:
             f.write(run_script(run["name"], proj, frozen))

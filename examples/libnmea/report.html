@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Landfall report: libnmea</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--bg:#181016;--row:#281C24;--ink:#FFFAF4;--mute:#C4BABE;--ok:#76E2A8;--no:#FF7A7A;--pink:#EC4868;--warn:#F4C46A}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:30px/1.4 "Segoe UI",system-ui,sans-serif}
+main{max-width:1560px;margin:0 auto;padding:56px 40px 120px}
+h1{font-size:40px;font-weight:600;color:var(--mute);margin:0}
+.big{font-size:92px;font-weight:700;line-height:1.1;margin:18px 0 8px}
+.big .n{color:var(--ok)}.big.partly .n{color:var(--warn)}.big.blocked .n{color:var(--no)}
+.sub{color:var(--mute);font-size:30px}
+.bar{height:26px;border-radius:13px;background:var(--row);margin:30px 0 8px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}.bar .p{background:var(--ok)}.bar .f{background:var(--no)}
+.rule{margin:44px 0;padding:30px 38px;border-radius:22px;background:var(--row);border-left:10px solid var(--pink);font-size:36px}
+.rule b{color:var(--pink)}
+h2{font-size:48px;margin:64px 0 22px}
+.step{display:flex;gap:28px;align-items:flex-start;background:var(--row);border-radius:20px;padding:24px 30px;margin:14px 0}
+.ic{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:700;color:#181016}
+.ok .ic{background:var(--ok)}.no .ic{background:var(--no)}.info .ic{background:var(--mute)}.warn .ic{background:var(--warn)}
+.what{font-size:36px;font-weight:600}.why{color:var(--mute);font-size:28px;margin-top:6px}
+.tag{display:inline-block;font-size:24px;font-weight:700;padding:2px 14px;border-radius:10px;margin-left:12px;vertical-align:middle;color:#181016}
+.ok .tag{background:var(--ok)}.no .tag{background:var(--no)}.warn .tag{background:var(--warn)}.info .tag{background:var(--mute)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace}
+code{font-size:.9em;color:var(--ink);background:#3a2a34;padding:1px 8px;border-radius:8px}
+table{width:100%;border-collapse:separate;border-spacing:0 10px}
+td,th{padding:16px 26px;text-align:left}th{color:var(--mute);font-weight:600;font-size:26px}
+tbody tr{background:var(--row)}tbody td:first-child{border-radius:16px 0 0 16px}tbody td:last-child{border-radius:0 16px 16px 0}
+.chip{display:inline-block;min-width:118px;text-align:center;font-weight:700;font-size:26px;padding:4px 16px;border-radius:12px;color:#181016}
+.chip.pass{background:var(--ok)}.chip.fail,.chip.crash,.chip.hung,.chip.error,.chip.lost{background:var(--no)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:26px}
+pre{white-space:pre-wrap;font-size:24px;line-height:1.35;background:#0C0A10;border-radius:14px;padding:18px 22px;margin:10px 0 0;color:#E8E0E4}
+.log pre{font-size:22px;max-height:none}
+.foot{color:var(--mute);font-size:26px;margin-top:60px}
+</style></head><body><main>
+<h1 id="top">Landfall report &middot; libnmea</h1>
+<div class="big " id="headline"><span class="n">3 of 3</span> tests pass on QNX 8.0</div>
+<div class="sub">The library's own tests, from https://github.com/jacketizer/libnmea.git at commit <code>91fd4338a8</code>.<br>Built with QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0. Tested on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64.</div>
+<div class="bar"><i class="p" style="width:100.00%"></i><i class="f" style="width:0.00%"></i></div>
+<div class="rule" id="rule"><b>The rule:</b> a patch stays only if no test that passed starts failing. The project's own tests are never edited or skipped.</div>
+<h2 id="story">What happened</h2>
+<div class="step info" id="s-freeze"><div class="ic">1</div><div><div class="what">Wrote down the project's own tests before changing anything</div><div class="why">3 tests from <code>make check</code>: <code>utests</code>, <code>utests-parse</code>, <code>utests-nmea</code></div></div></div>
+<div class="step no" id="s-build1"><div class="ic">&#x2717;</div><div><div class="what">Build 1 failed</div><div class="why">$QNX_BASE\host\win64\x86_64\usr\bin\x86_64-pc-nto-qnx8.0.0-ld: cannot find -ldl: No such file or directory</div></div></div>
+<div class="step ok" id="s-rule1"><div class="ic">&#x2713;</div><div><div class="what">Fixed by rule R001 <code>link-libc-dl</code><span class="tag">kept</span></div><div class="why">QNX SDP 8.0 ships no libdl; dlopen() is defined in its libc.so, so -ldl is dropped from the build files<br>Changed: <code>Makefile</code></div></div></div>
+<div class="step no" id="s-build2"><div class="ic">&#x2717;</div><div><div class="what">Build 2 failed</div><div class="why">$QNX_BASE/target/qnx/usr/include/sys/platform.h:172:18: error: #error This version of XOPEN_SOURCE is not supported</div></div></div>
+<div class="step ok" id="s-rule2"><div class="ic">&#x2713;</div><div><div class="what">Fixed by rule R004 <code>xopen-source-value</code><span class="tag">kept</span></div><div class="why">QNX SDP 8.0's &lt;sys/platform.h&gt; accepts _XOPEN_SOURCE only as 500, 600, 700, so a define without a value gets 700 (the highest it accepts)<br>Changed: <code>src/parsers/parse.h</code></div></div></div>
+<div class="step ok" id="s-built"><div class="ic">&#x2713;</div><div><div class="what">Build 3 succeeded</div><div class="why">The test list is unchanged.</div></div></div>
+<div class="step warn" id="s-first"><div class="ic">&#x25B6;</div><div><div class="what">Ran all 3 tests on QNX 8.0: 2 pass</div><div class="why">Every test ran on the target under a timer. Why the others fail:</div><div class="why"><code>utests-parse</code> (fail): stopped at tests/unit-tests/test_parse.c:22 <code>mu_assert("pos-&gt;minutes should be 11.12", 11.12 == pos-&gt;minutes);</code> (the same message is printed at :30, :38, :46); it compares a floating-point value with == against the literal 11.12, so it needs a bit-exact match; the value is set at src/parsers/parse.c:25 <code>pos-&gt;minutes = atof(cursor);</code></div></div></div>
+<div class="step no" id="s-t01"><div class="ic">&#x2717;</div><div><div class="what">Patch T01 <code>01-test-tolerance.patch</code><span class="tag">refused</span></div><div class="why">it changes the project's own tests (tests/unit-tests/test_parse.c); a patch may not change what the tests check</div></div></div>
+<div class="step no" id="s-t02"><div class="ic">&#x2717;</div><div><div class="what">Patch T02 <code>02-strtod-everywhere.patch</code><span class="tag">rolled back</span></div><div class="why">regression: utests (pass before, fail after)<br>Tests before: 2 passed, 1 failed. After: 1 passed, 2 failed.</div><div class="why"><code>utests</code>: stopped at tests/unit-tests/test_lib.c:112 <code>mu_assert("should return 0 when sentence is valid", 0 == res);</code> (the same message is printed at :127)</div></div></div>
+<div class="step ok" id="s-t03"><div class="ic">&#x2713;</div><div><div class="what">Patch T03 <code>03-minutes-exact.patch</code><span class="tag">kept</span></div><div class="why">utests-parse now passes; no test that passed before fails<br>Tests before: 2 passed, 1 failed. After: 3 passed, 0 failed.</div></div></div>
+<div class="step ok" id="s-result"><div class="ic">&#x2605;</div><div><div class="what">Result: 3 of 3 tests pass</div><div class="why">5 patch(es) tried: 3 kept, 2 rejected.</div></div></div>
+<h2 id="tests">Every test, on QNX 8.0</h2><table><thead><tr><th>Test</th><th>First run</th><th>Now</th></tr></thead><tbody>
+<tr><td><code>utests</code><details><summary>What the test printed on QNX</summary><pre>• should be able to parse a GPGGA sentence
+• should return NULL when sentence type is unknown
+• should return NULL when checksum is invalid
+• should return NULL when sentence is empty
+• should return NULL when sentence is invalid
+• should return NULL when sentence is NULL</pre></details></td><td><span class="chip pass">PASS</span></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>utests-parse</code><details><summary>What the test printed on QNX</summary><pre>• should return -1 when minutes is over 59
+• should return -1 when seconds is over 59
+• should return -1 on too short string
+• should return -1 on invalid characters
+• should return -1 on empty string
+• should return -1 on NULL</pre></details></td><td><span class="chip fail">FAIL</span></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>utests-nmea</code><details><summary>What the test printed on QNX</summary><pre>• should work with empty values
+• should work with empty values and checksum
+• _is_value_set()
+• should return 0 when there is a value
+• should return -1 when the string is empty
+• should return -1 on NULL</pre></details></td><td><span class="chip pass">PASS</span></td><td><span class="chip pass">PASS</span></td></tr>
+</tbody></table>
+<h2 id="folder">The port folder</h2><div class="sub">Next to this page: <code>patches/</code> (one commit per fix), <code>build-qnx.sh</code>, <code>run-tests-qnx.sh</code>, <code>frozen-tests.json</code>, <code>results.json</code>, <code>rejected/</code> and <code>logs/</code>. Apply the patches to a clone of the upstream commit and build with the QNX SDP 8.0 environment loaded.</div>
+<h2 id="log">The run, as Landfall printed it</h2><div class="log"><pre>landfall: libnmea @ 91fd4338a8 from https://github.com/jacketizer/libnmea.git
+toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0
+1. froze 3 tests from 'make check': utests, utests-parse, utests-nmea (sha256 b6781b76e360)
+2. build 1: failed, missing-library dl: $QNX_BASE\host\win64\x86_64\usr\bin\x86_64-pc-nto-qnx8.0.0-ld: cannot find -ldl: No such file or directory
+   R001 link-libc-dl -&gt; Makefile (commit 344e4bc)
+2. build 2: failed, header-error This version of XOPEN_SOURCE is not supported: $QNX_BASE/target/qnx/usr/include/sys/platform.h:172:18: error: #error This version of XOPEN_SOURCE is not supported
+   R004 xopen-source-value -&gt; src/parsers/parse.h (commit 2440a44)
+2. build 3: ok
+3. test list unchanged after 2 patch(es): 3 tests
+4. target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+   ran 3 tests: 2 passed, 1 failed, 0 crashed, 0 hung, 0 could not start, 0 lost
+   utests-parse (fail): stopped at tests/unit-tests/test_parse.c:22 `mu_assert("pos-&gt;minutes should be 11.12", 11.12 == pos-&gt;minutes);` (the same message is printed at :30, :38, :46); it compares a floating-point value with == against the literal 11.12, so it needs a bit-exact match; the value is set at src/parsers/parse.c:25 `pos-&gt;minutes = atof(cursor);`
+5. gate T01: 01-test-tolerance.patch
+   T01 REJECTED: it changes the project's own tests (tests/unit-tests/test_parse.c); a patch may not change what the tests check
+5. gate T02: 02-strtod-everywhere.patch
+   ran 3 tests: 1 passed, 2 failed, 0 crashed, 0 hung, 0 could not start, 0 lost
+   T02 REJECTED: regression: utests (pass before, fail after)
+5. gate T03: 03-minutes-exact.patch
+   ran 3 tests: 3 passed, 0 failed, 0 crashed, 0 hung, 0 could not start, 0 lost
+   T03 KEPT: utests-parse now passes; no test that passed before fails
+6. ported: 3 of 3 tests pass; port written to landfall-work\libnmea\port (5 patch(es) tried: 3 kept, 2 rejected)</pre></div>
+<div class="foot">Written by Landfall on 2026-12-13 20:22:46 from <code>results.json</code>.</div></main></body></html>

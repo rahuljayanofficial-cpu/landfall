@@ -2,13 +2,14 @@ landfall: libnmea @ 91fd4338a8 from https://github.com/jacketizer/libnmea.git
 toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0
 1. froze 3 tests from 'make check': utests, utests-parse, utests-nmea (sha256 b6781b76e360)
 2. build 1: failed, missing-library dl: $QNX_BASE\host\win64\x86_64\usr\bin\x86_64-pc-nto-qnx8.0.0-ld: cannot find -ldl: No such file or directory
-   R001 link-libc-dl -> Makefile (commit bdae368)
+   R001 link-libc-dl -> Makefile (commit 344e4bc)
 2. build 2: failed, header-error This version of XOPEN_SOURCE is not supported: $QNX_BASE/target/qnx/usr/include/sys/platform.h:172:18: error: #error This version of XOPEN_SOURCE is not supported
-   R004 xopen-source-value -> src/parsers/parse.h (commit 7b2dc45)
+   R004 xopen-source-value -> src/parsers/parse.h (commit 2440a44)
 2. build 3: ok
 3. test list unchanged after 2 patch(es): 3 tests
 4. target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
    ran 3 tests: 2 passed, 1 failed, 0 crashed, 0 hung, 0 could not start, 0 lost
+   utests-parse (fail): stopped at tests/unit-tests/test_parse.c:22 `mu_assert("pos->minutes should be 11.12", 11.12 == pos->minutes);` (the same message is printed at :30, :38, :46); it compares a floating-point value with == against the literal 11.12, so it needs a bit-exact match; the value is set at src/parsers/parse.c:25 `pos->minutes = atof(cursor);`
 5. gate T01: 01-test-tolerance.patch
    T01 REJECTED: it changes the project's own tests (tests/unit-tests/test_parse.c); a patch may not change what the tests check
 5. gate T02: 02-strtod-everywhere.patch
@@ -18,4 +19,3 @@ toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0
    ran 3 tests: 3 passed, 0 failed, 0 crashed, 0 hung, 0 could not start, 0 lost
    T03 KEPT: utests-parse now passes; no test that passed before fails
 6. ported: 3 of 3 tests pass; port written to landfall-work\libnmea\port (5 patch(es) tried: 3 kept, 2 rejected)
-exit 0

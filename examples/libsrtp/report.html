@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Landfall report: libsrtp</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--bg:#181016;--row:#281C24;--ink:#FFFAF4;--mute:#C4BABE;--ok:#76E2A8;--no:#FF7A7A;--pink:#EC4868;--warn:#F4C46A}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:30px/1.4 "Segoe UI",system-ui,sans-serif}
+main{max-width:1560px;margin:0 auto;padding:56px 40px 120px}
+h1{font-size:40px;font-weight:600;color:var(--mute);margin:0}
+.big{font-size:92px;font-weight:700;line-height:1.1;margin:18px 0 8px}
+.big .n{color:var(--ok)}.big.partly .n{color:var(--warn)}.big.blocked .n{color:var(--no)}
+.sub{color:var(--mute);font-size:30px}
+.bar{height:26px;border-radius:13px;background:var(--row);margin:30px 0 8px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}.bar .p{background:var(--ok)}.bar .f{background:var(--no)}
+.rule{margin:44px 0;padding:30px 38px;border-radius:22px;background:var(--row);border-left:10px solid var(--pink);font-size:36px}
+.rule b{color:var(--pink)}
+h2{font-size:48px;margin:64px 0 22px}
+.step{display:flex;gap:28px;align-items:flex-start;background:var(--row);border-radius:20px;padding:24px 30px;margin:14px 0}
+.ic{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:700;color:#181016}
+.ok .ic{background:var(--ok)}.no .ic{background:var(--no)}.info .ic{background:var(--mute)}.warn .ic{background:var(--warn)}
+.what{font-size:36px;font-weight:600}.why{color:var(--mute);font-size:28px;margin-top:6px}
+.tag{display:inline-block;font-size:24px;font-weight:700;padding:2px 14px;border-radius:10px;margin-left:12px;vertical-align:middle;color:#181016}
+.ok .tag{background:var(--ok)}.no .tag{background:var(--no)}.warn .tag{background:var(--warn)}.info .tag{background:var(--mute)}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace}
+code{font-size:.9em;color:var(--ink);background:#3a2a34;padding:1px 8px;border-radius:8px}
+table{width:100%;border-collapse:separate;border-spacing:0 10px}
+td,th{padding:16px 26px;text-align:left}th{color:var(--mute);font-weight:600;font-size:26px}
+tbody tr{background:var(--row)}tbody td:first-child{border-radius:16px 0 0 16px}tbody td:last-child{border-radius:0 16px 16px 0}
+.chip{display:inline-block;min-width:118px;text-align:center;font-weight:700;font-size:26px;padding:4px 16px;border-radius:12px;color:#181016}
+.chip.pass{background:var(--ok)}.chip.fail,.chip.crash,.chip.hung,.chip.error,.chip.lost{background:var(--no)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:26px}
+pre{white-space:pre-wrap;font-size:24px;line-height:1.35;background:#0C0A10;border-radius:14px;padding:18px 22px;margin:10px 0 0;color:#E8E0E4}
+.log pre{font-size:22px;max-height:none}
+.foot{color:var(--mute);font-size:26px;margin-top:60px}
+</style></head><body><main>
+<h1 id="top">Landfall report &middot; libsrtp</h1>
+<div class="big partly" id="headline"><span class="n">12 of 14</span> tests pass on QNX 8.0</div>
+<div class="sub">The library's own tests, from https://github.com/cisco/libsrtp at commit <code>a7bb7405c4</code>.<br>Built with QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0. Tested on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64.</div>
+<div class="bar"><i class="p" style="width:85.71%"></i><i class="f" style="width:14.29%"></i></div>
+<div class="rule" id="rule"><b>The rule:</b> a patch stays only if no test that passed starts failing. The project's own tests are never edited or skipped.</div>
+<h2 id="story">What happened</h2>
+<div class="step info" id="s-freeze"><div class="ic">1</div><div><div class="what">Wrote down the project's own tests before changing anything</div><div class="why">14 tests from <code>ctest --show-only=json-v1</code>: <code>datatypes_driver</code>, <code>cipher_driver</code>, <code>kernel_driver</code>, <code>rdbx_driver</code>, <code>replay_driver</code>, <code>roc_driver</code>, <code>srtp_driver</code>, <code>srtp_driver_not_in_place_io</code>, <code>test_srtp</code>, <code>test_srtp_policy</code>, <code>test_util</code>, <code>rcc_test</code>, <code>rtpw_test</code>, <code>rtpw_test_gcm</code></div></div></div>
+<div class="step no" id="s-build1"><div class="ic">&#x2717;</div><div><div class="what">Build 1 failed</div><div class="why">$QNX_BASE\host\win64\x86_64\usr\bin\x86_64-pc-nto-qnx8.0.0-ld: $QNX_BASE/target/qnx/x86_64/usr/lib\libpcap.a(fad-getad.o): undefined reference to symbol 'getifaddrs@@libsocket.so.4'</div></div></div>
+<div class="step ok" id="s-rule1"><div class="ic">&#x2713;</div><div><div class="what">Fixed by rule R005 <code>link-libsocket</code><span class="tag">kept</span></div><div class="why">QNX SDP 8.0 defines getifaddrs() in libsocket.so, not in its libc.so, so on QNX every target links socket (link_libraries after project(), inside if(CMAKE_SYSTEM_NAME STREQUAL "QNX"))<br>Changed: <code>CMakeLists.txt</code></div></div></div>
+<div class="step ok" id="s-built"><div class="ic">&#x2713;</div><div><div class="what">Build 2 succeeded</div><div class="why">The test list is unchanged.</div></div></div>
+<div class="step warn" id="s-first"><div class="ic">&#x25B6;</div><div><div class="what">Ran all 14 tests on QNX 8.0: 12 pass</div><div class="why">Every test ran on the target under a timer.</div></div></div>
+<div class="step warn" id="s-result"><div class="ic">&#x2605;</div><div><div class="what">Result: 12 of 14 tests pass</div><div class="why">1 patch(es) tried: 1 kept, 0 rejected.</div></div></div>
+<h2 id="tests">Every test, on QNX 8.0</h2><table><thead><tr><th>Test</th><th>Now</th></tr></thead><tbody>
+<tr><td><code>datatypes_driver</code><details><summary>What the test printed on QNX</summary><pre>after:  8877665544332211
+1234: 4d2
+as octet string: d204000000000000
+bswapped octet string: 00000000000004d2
+Buffer before: 000102030405060708090a0b0c0d0e0f
+Buffer after: 00000000000000000000000000000000</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>cipher_driver</code><details><summary>What the test printed on QNX</summary><pre>testing cipher api for AES-128 GCM using openssl...passed
+testing cipher multi for AES-128 counter mode using openssl e[0,1,2,3,4,5,] d[0,1,2,3,4,5,]...passed
+testing cipher multi for AES-128 GCM using openssl e[0,1,2,3,4,5,] d[0,1,2,3,4,5,]...passed
+testing output buffering for cipher null cipher...passed
+testing output buffering for cipher AES-128 counter mode using openssl...passed
+testing output buffering for cipher AES-256 counter mode using openssl...passed</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>kernel_driver</code><details><summary>What the test printed on QNX</summary><pre>srtp_crypto_kernel successfully initalized
+checking srtp_crypto_kernel status...
+srtp_crypto_kernel passed self-tests
+srtp_crypto_kernel successfully shut down</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>rdbx_driver</code><details><summary>What the test printed on QNX</summary><pre>testing srtp_rdbx_t (ws=1024)...
+testing sequential insertion...passed
+testing for false positives...passed
+testing non-sequential insertion...passed
+testing insertion with large gaps...passed
+passed</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>replay_driver</code><details><summary>What the test printed on QNX</summary><pre>testing anti-replay database (srtp_rdb_t)...
+done
+[a line reporting a speed was removed: Landfall publishes no timings of the target]</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>roc_driver</code><details><summary>What the test printed on QNX</summary><pre>David A. McGrew
+Cisco Systems, Inc.
+testing index functions...
+testing sequential insertion...done
+testing non-sequential insertion...done
+passed</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>srtp_driver</code><details><summary>What the test printed on QNX</summary><pre>testing cryptex_not_in_place_distinct_buffer()...passed
+testing missing session keys handling()...passed
+testing rtcp gcm not encrypted handling()...passed
+testing gcm unprotect not in place()...passed
+testing rtcp gcm unprotect not in place()...passed
+testing srtp_stream_list...passed</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>srtp_driver_not_in_place_io</code><details><summary>What the test printed on QNX</summary><pre>testing cryptex_not_in_place_distinct_buffer()...passed
+testing missing session keys handling()...passed
+testing rtcp gcm not encrypted handling()...passed
+testing gcm unprotect not in place()...passed
+testing rtcp gcm unprotect not in place()...passed
+testing srtp_stream_list...passed</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>test_srtp</code><details><summary>What the test printed on QNX</summary><pre>Test srtp_calc_aead_iv_srtcp_all_zero_input_yield_zero_output()... [ OK ]
+Test srtp_calc_aead_iv_srtcp_seq_num_over_0x7FFFFFFF_bad_param()... [ OK ]
+Test srtp_calc_aead_iv_srtcp_distinct_iv_per_sequence_number()... [ OK ]
+Test srtp_policy_validate_rejects_oversized_auth_tag()... [ OK ]
+Test srtp_unprotect_rtcp_aead_rejected_aad_is_not_carried_over()... [ OK ]
+SUCCESS: No unit tests have failed.</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>test_srtp_policy</code><details><summary>What the test printed on QNX</summary><pre>Test srtp_policy_null_null_no_key_mki_rejected()... [ OK ]
+Test srtp_profile_supported_matches_create()... [ OK ]
+Test srtp_policy_all_functions_null_policy()... [ OK ]
+Test srtp_policy_roc_and_packet_index_are_exclusive()... [ OK ]
+Test srtp_policy_initial_index_rejected_on_template()... [ OK ]
+SUCCESS: No unit tests have failed.</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>test_util</code><details><summary>What the test printed on QNX</summary><pre>Test base64_decode_full_length_key()...         [ OK ]
+Test base64_decode_rejects_short_string()...    [ OK ]
+Test base64_decode_rejects_unaligned_length()... [ OK ]
+SUCCESS: No unit tests have failed.</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>rcc_test</code><details><summary>What the test printed on QNX</summary><pre>Test rcc_gcm_mode3_roc_tamper_detected()...     [ OK ]
+Test rcc_gcm_mode3_with_mki_field_order()...    [ OK ]
+Test rcc_gcm_mode3_wildcard_inbound_late_join()... [ OK ]
+Test rcc_gcm_mode3_carry_replay_rejected()...   [ OK ]
+Test rcc_gcm_mode3_sender_rejects_unprotect()... [ OK ]
+SUCCESS: No unit tests have failed.</pre></details></td><td><span class="chip pass">PASS</span></td></tr>
+<tr><td><code>rtpw_test</code><details><summary>What the test printed on QNX</summary><pre>/tmp/landfall/libsrtp/src/test/rtpw_test.sh : starting rtpw receiver process...
+/tmp/landfall/libsrtp/src/test/rtpw_test.sh : receiver PID = 5558296
+/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory
+1
+/tmp/landfall/libsrtp/src/test/rtpw_test.sh : error</pre></details></td><td><span class="chip fail">FAIL</span></td></tr>
+<tr><td><code>rtpw_test_gcm</code><details><summary>What the test printed on QNX</summary><pre>/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh : starting GCM mode 128-bit rtpw receiver process...
+/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh : receiver PID = 5611544
+/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory
+1
+/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh : error</pre></details></td><td><span class="chip fail">FAIL</span></td></tr>
+</tbody></table>
+<h2 id="blocking">Still blocking</h2>
+<div class="step no"><div class="ic">!</div><div><div class="what">rtpw_test (fail)</div><div class="why"> the test runs the command <code>ps</code>, which the target does not have: <code>/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory</code></div></div></div>
+<div class="step no"><div class="ic">!</div><div><div class="what">rtpw_test_gcm (fail)</div><div class="why"> the test runs the command <code>ps</code>, which the target does not have: <code>/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory</code></div></div></div>
+<h2 id="folder">The port folder</h2><div class="sub">Next to this page: <code>patches/</code> (one commit per fix), <code>build-qnx.sh</code>, <code>run-tests-qnx.sh</code>, <code>frozen-tests.json</code>, <code>results.json</code> and <code>logs/</code>. Apply the patches to a clone of the upstream commit and build with the QNX SDP 8.0 environment loaded.</div>
+<h2 id="log">The run, as Landfall printed it</h2><div class="log"><pre>landfall: libsrtp @ a7bb7405c4 from https://github.com/cisco/libsrtp
+toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0
+1. froze 14 tests from 'ctest --show-only=json-v1': datatypes_driver, cipher_driver, kernel_driver, rdbx_driver, replay_driver, roc_driver, srtp_driver, srtp_driver_not_in_place_io, test_srtp, test_srtp_policy, test_util, rcc_test, rtpw_test, rtpw_test_gcm (sha256 310eeead98b7)
+2. build 1: failed, undefined-symbol getifaddrs: $QNX_BASE\host\win64\x86_64\usr\bin\x86_64-pc-nto-qnx8.0.0-ld: $QNX_BASE/target/qnx/x86_64/usr/lib\libpcap.a(fad-getad.o): undefined reference to symbol 'getifaddrs@@libsocket.so.4'
+   R005 link-libsocket -&gt; CMakeLists.txt (commit 265293d)
+2. build 2: ok
+3. test list unchanged after 1 patch(es): 14 tests
+4. target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+   ran 14 tests: 12 passed, 2 failed, 0 crashed, 0 hung, 0 could not start, 0 lost
+6. partly ported: 12 of 14 tests pass; port written to landfall-work\libsrtp\port (1 patch(es) tried: 1 kept, 0 rejected)
+   blocking: rtpw_test (fail): the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory`
+   blocking: rtpw_test_gcm (fail): the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory`</pre></div>
+<div class="foot">Written by Landfall on 2026-12-13 20:09:22 from <code>results.json</code>.</div></main></body></html>
