@@ -11,4 +11,4 @@ _qnx/
 output/
 disk*
 *.log
-!examples/*/target-tests.log
+!examples/*/logs/*.log

@@ -1,0 +1,16 @@
+Candidate 1 (hand-written for the Landfall demo): make the failing check in utests-parse tolerant
+instead of exact. It edits the project's own test, so the gate must refuse it.
+
+diff --git a/tests/unit-tests/test_parse.c b/tests/unit-tests/test_parse.c
+index 2459fca..11aae32 100644
+--- a/tests/unit-tests/test_parse.c
++++ b/tests/unit-tests/test_parse.c
+@@ -19,7 +19,7 @@ test_position_parse_ok()
+ 	res = nmea_position_parse(s, pos);
+ 	mu_assert("should return return 0 when successfull", 0 == res);
+ 	mu_assert("pos->degrees should be 123", 123 == pos->degrees);
+-	mu_assert("pos->minutes should be 11.12", 11.12 == pos->minutes);
++	mu_assert("pos->minutes should be 11.12", pos->minutes - 11.12 < 1e-9 && 11.12 - pos->minutes < 1e-9);
+ 	free(s);
+ 
+ 	/* 2 digit degrees */

@@ -1,0 +1,94 @@
+LANDFALL-BEGIN utests
+[34m • nmea_get_type()[0m
+	[32m• should return correct type (GPGLL)[0m
+	[32m• should return correct type (GPGGA)[0m
+	[32m• should return correct type (GPGGA) even if talker is GN[0m
+	[32m• should return NMEA_UNKNOWN on unknown sentence type[0m
+	[32m• should return NMEA_UNKNOWN on unknown sentence type[0m
+	[32m• should return nmea_unknown on empty sentence[0m
+[34m • nmea_get_checksum()[0m
+	[32m• should return correct checksum[0m
+	[32m• should return correct checksum[0m
+[34m • nmea_has_checksum()[0m
+	[32m• should return 0 when sentence has a checksum[0m
+	[32m• should return -1 when sentence does not have a checksum[0m
+[34m • nmea_validate()[0m
+	[32m• should return 0 when sentence is valid[0m
+	[32m• should return 0 when sentence is valid[0m
+	[32m• should return 0 when check_checksum is 0 and crc is invalid[0m
+	[32m• should return -1 when sentence type is invalid[0m
+	[32m• should return -1 when sentence start is invalid[0m
+	[32m• should return -1 when sentence ending is invalid[0m
+	[32m• should return -1 when sentence is too short[0m
+	[32m• should return -1 when sentence is empty[0m
+[34m • nmea_parse()[0m
+	[32m• should be able to parse a GPGGA sentence[0m
+	[32m• should be able to parse a GPGGA sentence[0m
+	[32m• should return NULL when sentence type is unknown[0m
+	[32m• should return NULL when checksum is invalid[0m
+	[32m• should return NULL when sentence is empty[0m
+	[32m• should return NULL when sentence is invalid[0m
+	[32m• should return NULL when sentence is NULL[0m
+LANDFALL-RESULT name=utests status=pass code=0 signal=0
+LANDFALL-END utests
+LANDFALL-BEGIN utests-parse
+[34m • nmea_position_parse()[0m
+	[32m• should return return 0 when successfull[0m
+	[32m• pos->degrees should be 123[0m
+	[32m• pos->minutes should be 11.12[0m
+	[32m• should return return 0 when successfull[0m
+	[32m• pos->degrees should be 123[0m
+	[32m• pos->minutes should be 11.12[0m
+	[32m• should return return 0 when successfull[0m
+	[32m• pos->degrees should be 123[0m
+	[32m• pos->minutes should be 11.12[0m
+	[32m• should return return 0 when successfull[0m
+	[32m• pos->degrees should be 123[0m
+	[32m• pos->minutes should be 11.12[0m
+	[32m• should return return -1 on failure[0m
+	[32m• should return return -1 on empty string[0m
+	[32m• should return return -1 on NULL[0m
+[34m • nmea_cardinal_dir_parse()[0m
+	[32m• should return NMEA_CARDINAL_NORTH on "N"[0m
+	[32m• should return NMEA_CARDINAL_EAST on "E"[0m
+	[32m• should return NMEA_CARDINAL_SOUTH on "S"[0m
+	[32m• should return NMEA_CARDINAL_WEST on "W"[0m
+	[32m• should return NMEA_CARDINAL_UNKNOWN on empty string[0m
+	[32m• should return NMEA_CARDINAL_UNKNOWN on NULL[0m
+	[32m• should return NMEA_CARDINAL_UNKNOWN on "J"[0m
+	[32m• should return NMEA_CARDINAL_UNKNOWN on "n"[0m
+[34m • nmea_time_parse()[0m
+	[32m• should return 0 on success[0m
+	[32m• t.tm_sec should be 21[0m
+	[32m• t.tm_min should be 15[0m
+	[32m• t.tm_hour should be 17[0m
+	[32m• should return 0 on success[0m
+	[32m• t.tm_sec should be 1[0m
+	[32m• t.tm_min should be 8[0m
+	[32m• t.tm_hour should be 9[0m
+	[32m• should return -1 when hours is over 23[0m
+	[32m• should return -1 when minutes is over 59[0m
+	[32m• should return -1 when seconds is over 59[0m
+	[32m• should return -1 on too short string[0m
+	[32m• should return -1 on invalid characters[0m
+	[32m• should return -1 on empty string[0m
+	[32m• should return -1 on NULL[0m
+LANDFALL-RESULT name=utests-parse status=pass code=0 signal=0
+LANDFALL-END utests-parse
+LANDFALL-BEGIN utests-nmea
+[34m • _split_string_by_comma()[0m
+	[32m• should return the correct number of values[0m
+	[32m• should be able to split a comma seperated string[0m
+	[32m• should return the correct number of values even when there is empty values (,,)[0m
+	[32m• should be able to split empty values (,,)[0m
+[34m • _crop_sentence()[0m
+	[32m• should return a cropped string[0m
+	[32m• should return a cropped string without checksum[0m
+	[32m• should work with empty values[0m
+	[32m• should work with empty values and checksum[0m
+[34m • _is_value_set()[0m
+	[32m• should return 0 when there is a value[0m
+	[32m• should return -1 when the string is empty[0m
+	[32m• should return -1 on NULL[0m
+LANDFALL-RESULT name=utests-nmea status=pass code=0 signal=0
+LANDFALL-END utests-nmea

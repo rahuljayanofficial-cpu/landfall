@@ -1,7 +1,7 @@
-From bbe7df578776cbe5d109eaddd88d26ad4d28776a Mon Sep 17 00:00:00 2001
+From 7b2dc452f7b2e96eb0a0e83be7f4d5aa2609d96d Mon Sep 17 00:00:00 2001
 From: Landfall <landfall@localhost>
-Date: Sun, 13 Dec 2026 18:23:34 +0530
-Subject: [PATCH 2/2] landfall R004 xopen-source-value
+Date: Sun, 13 Dec 2026 18:55:47 +0530
+Subject: [PATCH 2/3] landfall R004 xopen-source-value
 
 QNX SDP 8.0's <sys/platform.h> accepts _XOPEN_SOURCE only as 500, 600, 700, so a define without a value gets 700 (the highest it accepts).
 Trigger: $QNX_BASE/target/qnx/usr/include/sys/platform.h:172:18: error: #error This version of XOPEN_SOURCE is not supported

@@ -1,61 +1,109 @@
 # Landfall
 
-Landfall turns a Linux C or C++ library into a QNX 8.0 port, and only the library's own tests,
-run on a QNX 8.0 target, can accept a patch.
+Landfall ports a Linux C library to QNX 8.0, and only the library's own tests, run on a QNX 8.0
+target, can accept a patch.
 
-Give it a git URL. Landfall:
+Give it a git URL. Landfall clones the project, freezes its test list, cross-builds it with the QNX
+SDP 8.0, fixes Linux-only build errors with small named rules, and runs every test on a QNX target
+over ssh. It then writes a port folder you can publish: the patches, the QNX build files, a script that
+runs the tests on the target, and the target's results. Any later patch, from a person or an AI model,
+goes through a gate. Landfall builds it, runs all the frozen tests on the target again, and keeps it only
+if no test that passed before fails after it.
 
-1. **Freezes the test list** from the project's own test target (`make -n check`, `test`, `tests`, ...)
-   before anything is changed, and keeps its sha256 (`landfall/discover.py`).
-2. **Cross-builds** with the QNX SDP 8.0 compilers (`qcc -Vgcc_ntox86_64`).
-3. **Fixes build errors with named rules**, one small commit each (`landfall/rules.py`). A rule acts only
-   on evidence read from the SDP: a library that is absent, a symbol that `libc.so` really exports, or the
-   values `<sys/platform.h>` really accepts. An error that no rule covers is reported, never guessed at.
-4. **Runs every frozen test on the QNX target** over ssh, each under `landfall-run`
-   (`runner/landfall-run.c`). That's a small QNX program: a timer delivers a pulse to its channel at
-   the deadline, a waiter thread delivers another when the test exits, and `MsgReceive()` acts on
-   whichever comes first. A hung test and its whole process group are killed on the target.
-5. **Applies the rule:** a patch stays only if no test that passed before it fails after it. No patch may
-   change the frozen test list.
-6. **Writes the port:** the patches, `build-qnx.sh`, the frozen list, `results.json`, and a README with the
-   target's results. If the port is blocked, it names the calls and tests still blocking.
+## What it does
 
-## Example: libnmea (GPS NMEA 0183 parser), on QNX 8.0 in QEMU
+1. **Freezes the test list** before anything is changed, and records its sha256:
+   - Makefile projects: from the dry run of the test target (`make -n check`, `test`, `tests`, ...), in `landfall/discover.py`.
+   - CMake projects: from ctest's own list (`ctest --show-only=json-v1`), with each test's command, folder,
+     environment, `WILL_FAIL`, pass/fail expressions and timeout, in `landfall/cmake.py`.
+2. **Cross-builds** with the QNX SDP 8.0 compilers (`qcc -Vgcc_ntox86_64`). Make variables are given on
+   the command line; CMake gets a QNX toolchain file (`CMAKE_SYSTEM_NAME QNX`, `qcc`, find root `$QNX_TARGET`).
+3. **Fixes build errors with named rules**, one small commit each (`landfall/rules.py`). A rule acts
+   only on evidence read from the SDP, and an error that no rule covers is reported, not guessed at.
 
-`examples/libnmea/` is Landfall's output for https://github.com/jacketizer/libnmea (MIT):
+   | Rule | Fixes | Evidence it needs |
+   |---|---|---|
+   | `R001`-`R003` link-libc-dl, -pthread, -rt | `cannot find -ldl` (`-lpthread`, `-lrt`) | the SDP has no such library, and `nto*-nm -D` shows libc defines `dlopen` (`pthread_create`, `clock_gettime`) |
+   | `R004` xopen-source-value | `#error This version of XOPEN_SOURCE is not supported` | the values the SDP's `<sys/platform.h>` accepts |
+   | `R005` link-libsocket (CMake) | `undefined reference to socket` (or any socket call) | libc does not define the symbol and `libsocket.so` does; links `socket` after `project()`, on QNX only |
 
-- It froze 3 tests from `make check`: `utests`, `utests-parse`, `utests-nmea`.
-- Build 1 failed with `cannot find -ldl`, and rule `R001 link-libc-dl` fixed it.
-- Build 2 failed with `#error This version of XOPEN_SOURCE is not supported` (QNX's `<sys/platform.h>`),
-  and rule `R004 xopen-source-value` fixed it.
-- Build 3 passed.
-- On the target: 2 tests passed and 1 failed. `utests-parse` fails at its own assertion
-  `pos->minutes should be 11.12`. The test is reported as failing, not changed.
-- Patches: 2 applied, 2 kept, 0 rejected.
+4. **Runs every frozen test on the QNX target**, each under `landfall-run` (`runner/landfall-run.c`). This
+   is a small QNX program. A timer delivers a pulse to its channel at the deadline, a waiter thread delivers
+   another when the test exits, and `MsgReceive()` acts on whichever comes first. A hung test is killed with
+   its whole process group. Crashes, hangs and tests that cannot start are reported, never skipped.
+5. **Gates every later patch** (`--try`, in `landfall/port.py`):
+   - a patch that edits the project's own tests is refused before it is built;
+   - it must apply, the project must still build, and the frozen test list must be unchanged;
+   - all frozen tests then run again on the target. If any test that passed before fails after, the patch is
+     reverted. If no test goes from failing to passing, it is reverted as having no effect;
+   - otherwise it is kept, as its own commit, with its author's description.
+6. **Diagnoses what still fails** (`landfall/diagnose.py`). It finds the assertion the test printed last in
+   the test sources, says what kind of check it is (for example an exact `==` on a floating-point value),
+   and where the checked value is set. Crashes are named by signal, and hangs by the timer.
+7. **Writes the port**: `patches/` (from `git format-patch`), `build-qnx.sh`, `qnx-toolchain.cmake` (CMake
+   projects), `run-tests-qnx.sh`, `frozen-tests.json`, `results.json`, `rejected/` (the refused patches), and a
+   README that says what was patched and why, which tests pass, and what still blocks.
+
+## Examples: real runs on QNX 8.0 (x86_64, in QEMU)
+
+{{EXAMPLES}}
 
 ## Run it
 
 You need Python 3.10+ (standard library only), git, an ssh client, the QNX SDP 8.0, and a QNX 8.0 target
-reachable over ssh as root. A QEMU image made with `mkqnximage` works.
+reachable over ssh as root. A QEMU image made with `mkqnximage` works. For CMake projects you also need
+CMake 3.21 or newer.
 
 ```sh
 python -m landfall port https://github.com/jacketizer/libnmea.git \
-    --sdp /path/to/qnx800 --host 127.0.0.1 --ssh-port 22 --key ~/.ssh/qnx_target_key --work landfall-work
+    --sdp /path/to/qnx800 --host 127.0.0.1 --ssh-port 22 --key ~/.ssh/qnx_target_key --work landfall-work \
+    --try my-fix.patch                      # optional, repeatable: later patches for the gate
+python -m landfall port https://github.com/cisco/libsrtp.git --cmake /path/to/cmake ...
 ```
 
-The port is written to `landfall-work/<name>/port/`, and the logs to `landfall-work/<name>/logs/`.
+The port is written to `landfall-work/<name>/port/`, and every build and target log to `landfall-work/<name>/logs/`.
+
+Host tests for the rules, discovery, diagnosis and the gate's decision (no SDP or target needed):
+
+```sh
+python -m unittest discover -s tests
+```
 
 ## Where QNX 8.0 is used
 
 | What | Where |
 |---|---|
-| Cross build with SDP 8.0 `qcc`/`q++` | `landfall/sdp.py` (`SDP.make_vars`, `SDP.cc`) |
-| Rules from SDP evidence (`nto*-nm -D` on `libc.so`, `<sys/platform.h>`) | `landfall/rules.py` (`LibcProvides`, `XopenSourceValue`) |
-| Test runner on the target: `ChannelCreate`, `ConnectAttach`, `timer_create` with `SIGEV_PULSE_INIT`, `MsgReceive`, `MsgSendPulse` | `runner/landfall-run.c` |
-| Tests run over ssh on QNX 8.0 (`uname`: `QNX ... 8.0.0 ... x86_64`) | `landfall/target.py`, `examples/libnmea/target-tests.log` |
+| Cross build with SDP 8.0 `qcc`/`q++` (make variables, or a CMake toolchain file with `CMAKE_SYSTEM_NAME QNX`) | `landfall/sdp.py` (`SDP.make_vars`), `landfall/cmake.py` (`TOOLCHAIN`) |
+| Rules from SDP evidence (`nto*-nm -D` on `libc.so` and `libsocket.so`, `<sys/platform.h>`) | `landfall/rules.py` |
+| Test runner on the target: `ChannelCreate`, `ConnectAttach`, `timer_create` with `SIGEV_PULSE_INIT`, `MsgReceive`, `MsgSendPulse`, `posix_spawn` with `POSIX_SPAWN_SETPGROUP` | `runner/landfall-run.c` |
+| Every test, and every gated patch, run over ssh on QNX 8.0 (`uname`: `QNX ... 8.0.0 ... x86_64`) | `landfall/target.py`, `examples/*/target-tests.log` |
 
 Landfall measures only the ported library's own tests (pass, fail, crash, hang). It never times or rates QNX itself.
 
+## How it compares
+
+- **qnx-ports/build-files** is QNX's collection of hand-written build files for open-source projects, each
+  one made and kept up by a person. Landfall does not replace it. It starts a port of a project that is not
+  in it and gives the evidence such a port needs: small patches with their reasons, QNX build files, and the
+  project's own tests run on a QNX 8.0 target. libnmea and libsrtp, the two examples here, are not in
+  build-files (checked 13 Dec 2026). A curated port can still do what Landfall can't. It can patch around
+  problems that no rule covers, cover the many projects whose build is neither plain make nor CMake, and stay
+  maintained.
+- **QNX's agent-skills codelab** (qnx-agent-skills) sets up an AI coding agent for self-hosted
+  development and porting on QNX. Landfall needs no AI. Its rules are deterministic, it runs from the host,
+  and every decision comes from a test run on the target. The two fit together: a patch an agent proposes
+  can go to Landfall with `--try`, and it is kept only if the frozen tests on QNX say so. The agent
+  proposes, and the target's tests decide.
+
+## Limits
+
+- Five rules so far: an error that no rule covers ends the build loop with that error reported.
+- Make and CMake projects only. Autotools and Meson are not supported yet.
+- The gate judges a patch by the project's tests. It cannot see behaviour the tests don't check, and it
+  works per test (a test that fails at a later assertion still counts as failing).
+- Tested with an x86_64 QNX 8.0 target in QEMU. aarch64le builds are supported by the SDP settings but not
+  yet run.
+
 ## Licence
 
-MIT, see `LICENSE`. Generated patches in `examples/` carry the upstream project's licence.
+MIT, see `LICENSE`. The patches in `examples/` modify upstream projects and carry each project's own licence.

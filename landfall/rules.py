@@ -13,7 +13,7 @@ BUILD_FILES = ("Makefile", "makefile", "GNUmakefile", "CMakeLists.txt")
 PATTERNS = [
     ("missing-library", re.compile(r"cannot find -l([\w+.-]+?)(?::|\s|$)")),
     ("missing-header", re.compile(r"fatal error: ([\w./+-]+\.h(?:pp)?): No such file or directory")),
-    ("undefined-symbol", re.compile(r"undefined reference to [`']([\w$]+)'")),
+    ("undefined-symbol", re.compile(r"undefined reference to (?:symbol )?[`']([\w$]+)(?:@@?[\w.]+)?'")),
     ("implicit-function", re.compile(r"implicit declaration of function [`'‘]([\w$]+)[`'’]")),
     ("undeclared-name", re.compile(r"error: [`'‘]([\w$]+)[`'’] undeclared")),
     ("warning-as-error", re.compile(r"\[-Werror=([\w-]+)\]")),
@@ -47,6 +47,7 @@ def _build_files(src):
 
 class Rule:
     id = name = why = ""
+    kinds = ("make", "cmake")
 
     def matches(self, err, sdp):
         return False
@@ -122,13 +123,42 @@ class XopenSourceValue(Rule):
         return changed
 
 
-RULES = [LibcProvides("dl", "R001"), LibcProvides("pthread", "R002"), LibcProvides("rt", "R003"), XopenSourceValue()]
+class LinkLibsocket(Rule):
+    """socket(), inet_pton(), getaddrinfo(), ...: QNX keeps the socket API in libsocket, not in libc."""
+    id, name, kinds = "R005", "link-libsocket", ("cmake",)
+    project = re.compile(r"^[ \t]*project[ \t]*\(", re.M | re.I)
+
+    def matches(self, err, sdp):
+        return (err["kind"] == "undefined-symbol" and err["what"] not in sdp.exports("libc")
+                and err["what"] in sdp.exports("libsocket"))
+
+    def apply(self, src, err, sdp):
+        """Link socket into every target of the project, on QNX only: right after project() in the top CMakeLists.txt."""
+        path = os.path.join(src, "CMakeLists.txt")
+        with open(path, encoding="utf-8", errors="surrogateescape", newline="") as f:
+            text = f.read()
+        m = self.project.search(text)
+        if not m or ")" not in text[m.end():]:
+            return []
+        end = text.find("\n", text.index(")", m.end()))
+        end = len(text) if end < 0 else end + 1
+        block = ('\n# Landfall R005: QNX keeps the socket API in libsocket, not in libc.\n'
+                 'if(CMAKE_SYSTEM_NAME STREQUAL "QNX")\n  link_libraries(socket)\nendif()\n')
+        with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+            f.write(text[:end] + block + text[end:])
+        self.why = ("QNX SDP 8.0 defines %s() in libsocket.so, not in its libc.so, so on QNX every target links "
+                    "socket (link_libraries after project(), inside if(CMAKE_SYSTEM_NAME STREQUAL \"QNX\"))" % err["what"])
+        return ["CMakeLists.txt"]
 
 
-def pick(errors, applied, sdp):
-    """The first (error, rule) pair whose rule has not been applied yet."""
+RULES = [LibcProvides("dl", "R001"), LibcProvides("pthread", "R002"), LibcProvides("rt", "R003"), XopenSourceValue(),
+         LinkLibsocket()]
+
+
+def pick(errors, applied, sdp, kind="make"):
+    """The first (error, rule) pair whose rule has not been applied yet and fits the build system."""
     for err in errors:
         for rule in RULES:
-            if rule.id not in applied and rule.matches(err, sdp):
+            if rule.id not in applied and kind in rule.kinds and rule.matches(err, sdp):
                 return err, rule
     return None, None

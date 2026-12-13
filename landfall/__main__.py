@@ -1,9 +1,11 @@
 """Landfall: port a Linux C or C++ library to QNX 8.0; only the target's test run can accept a patch.
 
     python -m landfall port <git-url> [--ref TAG] --sdp <qnx800 dir> --ssh-port 22 --key <key>
+                            [--cmake <cmake>] [--try candidate.patch ...]
 """
 import argparse
 import os
+import shutil
 import sys
 
 from .port import port
@@ -27,6 +29,10 @@ def main(argv=None):
     p.add_argument("--work", default=os.environ.get("LANDFALL_WORK", "landfall-work"), help="working folder")
     p.add_argument("--known-hosts", help="known_hosts file (default: inside the working folder)")
     p.add_argument("--timeout", type=int, default=120, help="seconds before the target ends a hung test")
+    p.add_argument("--cmake", default=os.environ.get("LANDFALL_CMAKE") or shutil.which("cmake"),
+                   help="cmake program, for CMake projects (env LANDFALL_CMAKE)")
+    p.add_argument("--try", dest="tries", action="append", default=[], metavar="PATCH",
+                   help="a later patch (from a person or a model) for the gate; repeat for several, tried in order")
     a = ap.parse_args(argv)
     if not a.sdp or not a.key:
         ap.error("--sdp and --key are required (or LANDFALL_SDP and LANDFALL_KEY)")
@@ -34,7 +40,7 @@ def main(argv=None):
     os.makedirs(a.work, exist_ok=True)
     known = a.known_hosts or os.path.join(os.path.abspath(a.work), "known_hosts")
     target = Target(a.host, a.ssh_port, a.key, known)
-    return port(a.url, a.ref, name, SDP(a.sdp, a.arch), target, a.work, a.timeout)
+    return port(a.url, a.ref, name, SDP(a.sdp, a.arch), target, a.work, a.timeout, a.tries, a.cmake)
 
 
 if __name__ == "__main__":

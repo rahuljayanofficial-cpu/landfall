@@ -9,8 +9,8 @@ import time
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 RESULT = re.compile(r"^LANDFALL-RESULT name=(\S+) status=(\w+) code=(-?\d+) signal=(-?\d+)\s*$", re.M)
-SKIP_DIRS = {".git"}
-SKIP_EXT = (".o", ".d", ".obj", ".tar")
+SKIP_DIRS = {".git", "CMakeFiles"}
+SKIP_EXT = (".o", ".d", ".obj", ".tar", ".a")
 
 
 def _mode(path):
@@ -55,18 +55,21 @@ class Target:
             time.sleep(5)
         raise SystemExit("no QNX target answered ssh at %s port %s" % (self.dest, self.port))
 
-    def deploy(self, src, name, runner):
-        """Copy the built tree (sources, programs, libraries, test data; no .git, no objects)."""
+    def deploy(self, trees, name, runner):
+        """Copy the built trees (sources, programs, shared libraries, test data; no .git, no objects).
+        trees: [(local folder, folder under the copy on the target, "" for its top)]."""
         fd, archive = tempfile.mkstemp(suffix=".tar")
         os.close(fd)
         try:
             with tarfile.open(archive, "w") as tar:
-                for root, dirs, files in os.walk(src):
-                    dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
-                    for f in files:
-                        if not f.endswith(SKIP_EXT):
-                            path = os.path.join(root, f)
-                            tar.add(path, arcname=os.path.relpath(path, src).replace("\\", "/"), filter=_mode(path))
+                for top, under in trees:
+                    for root, dirs, files in os.walk(top):
+                        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+                        for f in files:
+                            if not f.endswith(SKIP_EXT):
+                                path = os.path.join(root, f)
+                                arc = os.path.relpath(path, top).replace("\\", "/")
+                                tar.add(path, arcname=under + "/" + arc if under else arc, filter=_mode(path))
             rdir = "%s/%s" % (self.root, name)
             self._check("rm -rf %s && mkdir -p %s %s/bin" % (rdir, rdir, self.root))
             self.put(archive, "%s/%s.tar" % (self.root, name))
@@ -91,8 +94,10 @@ class Target:
             body = shlex.quote(("exec " if simple else "") + cmd)
             env = " ".join("%s=%s" % (k, shlex.quote(v)) for k, v in t["env"].items())
             lines += ["echo LANDFALL-BEGIN %s" % t["name"],
-                      "%s %s/bin/landfall-run -t %d -n %s -- sh -c %s 2>&1"
-                      % (env, self.root, seconds, shlex.quote(t["name"]), body),
+                      "if cd %s; then %s %s/bin/landfall-run -t %d -n %s -- sh -c %s 2>&1; "
+                      "else echo 'LANDFALL-RESULT name=%s status=error code=-1 signal=0'; fi"
+                      % (shlex.quote(t.get("cwd") or rdir), env, self.root, t.get("timeout") or seconds,
+                         shlex.quote(t["name"]), body, t["name"]),
                       "echo LANDFALL-END %s" % t["name"]]
         fd, script = tempfile.mkstemp(suffix=".sh")
         with os.fdopen(fd, "w", newline="\n") as f:
@@ -102,12 +107,13 @@ class Target:
         finally:
             os.remove(script)
         try:
-            rc, out, err = self.ssh("sh %s/landfall-tests.sh" % rdir, timeout=len(tests) * (seconds + 30) + 120)
+            rc, out, err = self.ssh("sh %s/landfall-tests.sh" % rdir,
+                                    timeout=sum((t.get("timeout") or seconds) + 30 for t in tests) + 120)
         except subprocess.TimeoutExpired as e:
             out, err = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or ""), "host timeout"
         with open(log_path, "w", encoding="utf-8") as f:
             f.write(out + ("\n[stderr]\n" + err if err else ""))
-        results = {}
+        results, tests_by_name = {}, {t["name"]: t for t in tests}
         for block in out.split("LANDFALL-BEGIN ")[1:]:
             name = block.split("\n", 1)[0].strip()
             m = RESULT.search(block)
@@ -115,7 +121,22 @@ class Target:
                 status, code = m.group(2), int(m.group(3))
                 if status == "fail" and code in (126, 127) and re.search(r"cannot execute|not found", block):
                     status = "error"                      # the shell could not start it: not a test verdict
-                said = [l.strip() for l in ANSI.sub("", block[len(name):m.start()]).splitlines() if l.strip()]
+                text = ANSI.sub("", block[len(name):m.start()])
+                status = ctest_verdict(tests_by_name.get(name, {}), status, text)
+                said = [l.strip() for l in text.splitlines() if l.strip()]
                 results[name] = {"status": status, "code": code, "signal": int(m.group(4)), "last_output": said[-3:]}
         return [dict(name=t["name"], **results.get(t["name"], {"status": "lost", "code": -1, "signal": 0, "last_output": []}))
                 for t in tests]
+
+
+def ctest_verdict(test, status, output):
+    """What ctest would decide from the same run: PASS/FAIL_REGULAR_EXPRESSION, then WILL_FAIL."""
+    if status not in ("pass", "fail"):
+        return status
+    if test.get("pass_regex"):
+        status = "pass" if any(re.search(rx, output) for rx in test["pass_regex"]) else "fail"
+    if test.get("fail_regex") and any(re.search(rx, output) for rx in test["fail_regex"]):
+        status = "fail"
+    if test.get("will_fail"):
+        status = "fail" if status == "pass" else "pass"
+    return status

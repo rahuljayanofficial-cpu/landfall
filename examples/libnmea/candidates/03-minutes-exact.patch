@@ -1,0 +1,35 @@
+Candidate 3 (hand-written for the Landfall demo): read every digit of the minutes as one integer and
+divide once by a power of ten, so the result is the double nearest to the decimal text, for any
+number of decimals, without depending on how atof() rounds.
+
+diff --git a/src/parsers/parse.c b/src/parsers/parse.c
+index d518fd1..4825a11 100644
+--- a/src/parsers/parse.c
++++ b/src/parsers/parse.c
+@@ -20,9 +20,24 @@ nmea_position_parse(char *s, nmea_position *pos)
+ 		return -1;
+ 	}
+ 
+-	/* minutes starts 2 digits before dot */
++	/* minutes starts 2 digits before dot. Read all the digits as one integer and divide once by a
++	 * power of ten: both are exact, so the result is the double nearest to the decimal text. */
+ 	cursor -= 2;
+-	pos->minutes = atof(cursor);
++	{
++		const char *c;
++		double digits = 0, scale = 1;
++
++		for (c = cursor; (*c >= '0' && *c <= '9') || (*c == '.' && c == cursor + 2); c++) {
++			if (*c == '.') {
++				continue;
++			}
++			digits = digits * 10 + (*c - '0');
++			if (c > cursor + 2) {
++				scale *= 10;
++			}
++		}
++		pos->minutes = digits / scale;
++	}
+ 	*cursor = '\0';
+ 
+ 	/* integer degrees */

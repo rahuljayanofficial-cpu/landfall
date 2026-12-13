@@ -1,0 +1,36 @@
+Candidate 2 (hand-written for the Landfall demo): read numbers with strtod() instead of atof(), atoi()
+and strtol(), in the position parser and the checksum check, for one consistent conversion.
+It is a plausible refactor with a mistake: strtod() reads the hex checksum as a decimal number.
+
+diff --git a/src/nmea/nmea.c b/src/nmea/nmea.c
+index a21c4db..651cc0c 100644
+--- a/src/nmea/nmea.c
++++ b/src/nmea/nmea.c
+@@ -183,7 +183,7 @@ nmea_validate(const char *sentence, size_t length, int check_checksum)
+ 		checksum[1] = sentence[length - 3];
+ 		checksum[2] = '\0';
+ 		actual_chk = nmea_get_checksum(sentence);
+-		expected_chk = (uint8_t) strtol(checksum, NULL, 16);
++		expected_chk = (uint8_t) strtod(checksum, NULL);
+ 		if (expected_chk != actual_chk) {
+ 			return -1;
+ 		}
+diff --git a/src/parsers/parse.c b/src/parsers/parse.c
+index d518fd1..80bf248 100644
+--- a/src/parsers/parse.c
++++ b/src/parsers/parse.c
+@@ -22,12 +22,12 @@ nmea_position_parse(char *s, nmea_position *pos)
+ 
+ 	/* minutes starts 2 digits before dot */
+ 	cursor -= 2;
+-	pos->minutes = atof(cursor);
++	pos->minutes = strtod(cursor, NULL);
+ 	*cursor = '\0';
+ 
+ 	/* integer degrees */
+ 	cursor = s;
+-	pos->degrees = atoi(cursor);
++	pos->degrees = (int) strtod(cursor, NULL);
+ 
+ 	return 0;
+ }
