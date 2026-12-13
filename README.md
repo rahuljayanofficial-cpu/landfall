@@ -116,7 +116,7 @@ Each port folder rebuilds without Landfall: clone the upstream at the listed com
 `patches/*.patch`, then run `sh <port>/build-qnx.sh` with the SDP environment loaded. Both examples were rebuilt
 this way from clean clones on 14 Dec 2026. On Windows under Git Bash, set `QNX_HOST` and `QNX_TARGET` as `C:/...`
 paths and run the script with Git's own `/usr/bin/sh`, because the SDP's `sh.exe` does not see variables that Git
-Bash exports. From `cmd` after `qnxsdp-env.bat`, the SDP's `sh` works as it is.
+Bash exports.
 
 If the tests need a command that the target image lacks, `--target-tool NAME=PATH` copies a host file to the
 target as `NAME` and puts it on the tests' `PATH`; the report names it. (libsrtp's run with the SDP's `toybox` as
