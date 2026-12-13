@@ -191,6 +191,7 @@ def port(url, ref, name, sdp, target, work, seconds, tries=(), cmake_exe=None):
     say("landfall: %s @ %s from %s" % (name, base[:10], url))
     say("toolchain: " + sdp.describe())
     run = {"W": W, "name": name, "url": url, "base": base, "sdp": sdp, "uname": None, "seconds": seconds,
+           "tools": dict(getattr(target, "tools", {})),
            "patches": [], "results": [], "tried": []}
     if os.path.exists(os.path.join(src, "Makefile")) or os.path.exists(os.path.join(src, "makefile")):
         proj = MakeProject(sdp, src, W)
@@ -378,6 +379,7 @@ def finish(run, proj, frozen, status, blocking):
         "patches": {"tried": len(patches), "kept": sum(1 for p in patches if p["status"] == "kept"),
                     "rejected": sum(1 for p in patches if p["status"] == "rejected")},
         "patch_list": patches, "results": results, "blocking": blocking,
+        "target_tools": {k: os.path.basename(v) for k, v in run.get("tools", {}).items()},
     }
     with open(os.path.join(out, "results.json"), "w") as f:
         json.dump(summary, f, indent=1)
@@ -426,7 +428,9 @@ def readme(s, proj):
     lines = ["# %s for QNX 8.0" % s["library"], "",
              "Ported by Landfall from %s at commit `%s`. The upstream licence applies to the upstream code and to these patches." % (s["upstream"], s["commit"]),
              "", "- Status: **%s** (%d of %d tests pass on the target)" % (s["status"], t["passed"], t["frozen"]),
-             "- Toolchain: %s" % s["toolchain"], "- Target: %s" % (s["target"] or "not reached"), "",
+             "- Toolchain: %s" % s["toolchain"], "- Target: %s" % (s["target"] or "not reached")]
+    lines += ["- Given to the target for the tests: %s" % ", ".join("`%s` (the SDP's `%s`)" % kv for kv in s["target_tools"].items())] if s.get("target_tools") else []
+    lines += ["",
              "## Tests on the QNX target", ""]
     if t["frozen"]:
         lines += ["The test list was frozen from `%s` before any change (%d tests, sha256 `%s`) and checked again after every patch."

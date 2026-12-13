@@ -35,6 +35,7 @@ def _mode(path):
 class Target:
     def __init__(self, host, port, key, known_hosts, user="root", root="/tmp/landfall"):
         self.dest, self.port, self.root = "%s@%s" % (user, host), str(port), root
+        self.tools = {}       # name -> host file: extra commands for the tests, in <root>/bin (disclosed in the report)
         self.opts = ["-i", key, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=" + known_hosts,
                      "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "LogLevel=ERROR"]
 
@@ -81,7 +82,9 @@ class Target:
             self._check("rm -rf %s && mkdir -p %s %s/bin" % (rdir, rdir, self.root))
             self.put(archive, "%s/%s.tar" % (self.root, name))
             self.put(runner, "%s/bin/landfall-run" % self.root)
-            self._check("cd %s && tar -xf ../%s.tar && rm ../%s.tar && chmod +x %s/bin/landfall-run"
+            for tool, path in self.tools.items():
+                self.put(path, "%s/bin/%s" % (self.root, tool))
+            self._check("cd %s && tar -xf ../%s.tar && rm ../%s.tar && chmod +x %s/bin/*"
                         % (rdir, name, name, self.root))
             return rdir
         finally:
@@ -94,7 +97,7 @@ class Target:
 
     def run_tests(self, rdir, tests, seconds, log_path):
         """Run every frozen test once, each under landfall-run's timer; return one result per test."""
-        lines = ["#!/bin/sh", "cd %s || exit 99" % rdir]
+        lines = ["#!/bin/sh", "cd %s || exit 99" % rdir, 'PATH="$PATH:%s/bin"; export PATH' % self.root]
         for t in tests:
             cmd = t["cmd"]
             simple = not re.search(r"[|&;<>()`$]", cmd)      # a plain command: exec it, so signals reach us

@@ -31,6 +31,8 @@ def main(argv=None):
     p.add_argument("--timeout", type=int, default=120, help="seconds before the target ends a hung test")
     p.add_argument("--cmake", default=os.environ.get("LANDFALL_CMAKE") or shutil.which("cmake"),
                    help="cmake program, for CMake projects (env LANDFALL_CMAKE)")
+    p.add_argument("--target-tool", dest="tools", action="append", default=[], metavar="NAME=PATH",
+                   help="a command the tests need that the target lacks, copied to the target (for example ps=<SDP>/target/qnx/x86_64/usr/bin/toybox)")
     p.add_argument("--try", dest="tries", action="append", default=[], metavar="PATCH",
                    help="a later patch (from a person or a model) for the gate; repeat for several, tried in order")
     a = ap.parse_args(argv)
@@ -40,6 +42,7 @@ def main(argv=None):
     os.makedirs(a.work, exist_ok=True)
     known = a.known_hosts or os.path.join(os.path.abspath(a.work), "known_hosts")
     target = Target(a.host, a.ssh_port, a.key, known)
+    target.tools = dict(t.split("=", 1) for t in a.tools)
     return port(a.url, a.ref, name, SDP(a.sdp, a.arch), target, a.work, a.timeout, a.tries, a.cmake)
 
 
