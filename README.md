@@ -46,7 +46,30 @@ if no test that passed before fails after it.
 
 ## Examples: real runs on QNX 8.0 (x86_64, in QEMU)
 
-{{EXAMPLES}}
+### libnmea (GPS NMEA 0183 parser, Makefile): ported, 3 of 3 tests pass
+
+`examples/libnmea/` is Landfall's output for https://github.com/jacketizer/libnmea (MIT) at commit
+`91fd4338a8`, from one run (`logs/landfall-run.log`):
+
+- It froze 3 tests from `make check`.
+- Build 1 failed with `cannot find -ldl`, and `R001` fixed it. Build 2 failed with `#error This version of
+  XOPEN_SOURCE is not supported`, and `R004` fixed it. Build 3 passed.
+- On the target, 2 tests passed and 1 failed. `utests-parse` stopped at `tests/unit-tests/test_parse.c:22`.
+  That check compares the minutes parsed by `atof()` with the literal `11.12` using `==`, so it needs a
+  bit-exact match (Landfall's diagnosis).
+- Three later patches went through the gate. They are in `candidates/`, hand-written for this demo:
+  - `01-test-tolerance` makes that check tolerant. It was **refused** before building, because it edits the
+    project's own test.
+  - `02-strtod-everywhere` reads numbers with `strtod()`, which also reads the hex checksum as a decimal
+    number. All tests ran again on the target: `utests` passed before it and failed after it, at
+    `test_lib.c:112` (a valid sentence's checksum). It was **reverted**.
+  - `03-minutes-exact` reads the digits of the minutes as one integer and divides once by a power of ten.
+    All tests ran again on the target: `utests-parse` now passes and nothing that passed before fails. It
+    was **kept**.
+- Result: 3 of 3 tests pass on QNX 8.0. Of 5 patches tried, 3 were kept and 2 rejected. The target's own
+  output for each run is in `logs/`.
+
+{{LIBSRTP}}
 
 ## Run it
 

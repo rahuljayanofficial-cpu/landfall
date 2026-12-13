@@ -58,7 +58,8 @@ class SDP:
                 path = "%s/%s.so" % (d, lib)
                 if os.path.exists(path):
                     rc, out = self.run([self.tool("nto%s-nm" % self.arch), "-D", "--defined-only", path], cwd=d)
-                    names |= {line.split()[-1] for line in out.splitlines() if line.strip()}
+                    # versioned symbols print as name@@libsocket.so.4: keep the name
+                    names |= {line.split()[-1].split("@")[0] for line in out.splitlines() if line.strip()}
             self._exports[lib] = names
         return self._exports[lib]
 

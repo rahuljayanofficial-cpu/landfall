@@ -9,6 +9,7 @@ TEST_FILE = re.compile(r"^(test_|tests?\.)|_tests?\.", re.I)
 SKIP_DIRS = {".git", "build", "CMakeFiles"}
 FLOAT = r"(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?"
 FLOAT_EQ = re.compile(r"(%s)\s*[=!]=\s*([\w.>\-\[\]]+)|([\w.>\-\[\]]+)\s*[=!]=\s*(%s)" % (FLOAT, FLOAT))
+MISSING = re.compile(r"([\w.+-]+): (?:cannot execute - No such file or directory|not found|command not found)")
 SIGNALS = {4: "SIGILL", 6: "SIGABRT", 7: "SIGEMT", 8: "SIGFPE", 9: "SIGKILL", 10: "SIGBUS", 11: "SIGSEGV"}
 
 
@@ -63,6 +64,10 @@ def explain(src, result, seconds):
         return "could not start on the target: %s" % ((result.get("last_output") or ["?"])[-1])
     if status == "lost":
         return "no result came back from the target"
+    for line in result.get("last_output") or []:
+        m = MISSING.search(line)
+        if m:
+            return "the test runs the command `%s`, which the target does not have: `%s`" % (m.group(1), line.strip())
     msg, sites = assertion(src, result.get("last_output") or [])
     if not sites:
         last = (result.get("last_output") or ["(no output)"])[-1]

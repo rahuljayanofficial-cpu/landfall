@@ -124,7 +124,7 @@ class Target:
                 text = ANSI.sub("", block[len(name):m.start()])
                 status = ctest_verdict(tests_by_name.get(name, {}), status, text)
                 said = [l.strip() for l in text.splitlines() if l.strip()]
-                results[name] = {"status": status, "code": code, "signal": int(m.group(4)), "last_output": said[-3:]}
+                results[name] = {"status": status, "code": code, "signal": int(m.group(4)), "last_output": said[-6:]}
         return [dict(name=t["name"], **results.get(t["name"], {"status": "lost", "code": -1, "signal": 0, "last_output": []}))
                 for t in tests]
 

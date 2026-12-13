@@ -133,6 +133,7 @@ int main(int argc, char *argv[])
             break;
         }
     }
+    kill(-child, SIGKILL);              /* whatever the test left running in its process group ends with it */
     timer_delete(timer);
     pthread_join(tid, NULL);
 

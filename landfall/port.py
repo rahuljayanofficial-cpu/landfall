@@ -64,6 +64,9 @@ class MakeProject:
     def publishable(self, frozen):
         return frozen
 
+    def script_tests(self, frozen):
+        return frozen["tests"]
+
     def build(self):
         """The default make target, then the test programs its test target builds: (ok, log, commands)."""
         sdp = self.sdp
@@ -116,6 +119,9 @@ class CMakeProject:
     def publishable(self, frozen):
         """The list without this machine's folders: $SRC and $BUILD stand for the source and build trees."""
         return self.cm.stable(frozen)
+
+    def script_tests(self, frozen):
+        return self.cm.stable([dict(t, argv=cmakefile.resolved_argv(t)) for t in frozen["tests"]])
 
     def build(self):
         rc, out = self.cm.configure()
@@ -238,7 +244,7 @@ def port(url, ref, name, sdp, target, work, seconds, tries=(), cmake_exe=None):
     after = proj.listed()[0]
     if not after or after["sha256"] != frozen["sha256"]:
         for p in patches:
-            p["status"] = "rejected"
+            p["status"], p["reason"] = "rejected", "the patches changed the frozen test list"
         return finish(run, proj, frozen, "blocked", ["the patches changed the frozen test list (%d tests before, %s after)"
                                                      % (frozen["count"], after["count"] if after else "none")])
     say("3. test list unchanged after %d patch(es): %d tests" % (len(patches), after["count"]))
@@ -401,7 +407,7 @@ def run_script(name, proj, frozen):
              'TOP=$(cd "${1:-.}" && pwd); SRC="$TOP/src"; BUILD="$TOP/build"; passed=0; failed=0',
              'check() { if { [ "$3" = 1 ] && [ "$2" -ne 0 ]; } || { [ "$3" = 0 ] && [ "$2" -eq 0 ]; }; then',
              '  passed=$((passed + 1)); echo "pass  $1"; else failed=$((failed + 1)); echo "FAIL  $1 (exit $2)"; fi; }']
-    for t in proj.publishable(frozen)["tests"]:
+    for t in proj.script_tests(frozen):
         if cmake:      # $SRC and $BUILD expand inside the double quotes
             where, env = '"%s"' % t["cwd"], " ".join('%s="%s"' % kv for kv in t["env"].items())
             cmd = " ".join('"%s"' % a for a in t["argv"])

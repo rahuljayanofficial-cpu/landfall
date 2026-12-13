@@ -137,6 +137,11 @@ class Diagnose(unittest.TestCase):
         self.assertIn("bit-exact", why)
         self.assertIn("src/p.c:2 `pos->minutes = atof(cursor);`", why)
 
+    def test_a_command_missing_on_the_target(self):
+        why = diagnose.explain(".", {"status": "fail", "code": 254, "signal": 0, "last_output": [
+            "rtpw_test.sh[239]: ps: cannot execute - No such file or directory", "1", "rtpw_test.sh : error"]}, 120)
+        self.assertIn("command `ps`", why)
+
     def test_other_outcomes(self):
         self.assertIn("SIGSEGV", diagnose.explain(".", {"status": "crash", "code": -1, "signal": 11}, 120))
         self.assertIn("120 s", diagnose.explain(".", {"status": "hung", "code": -1, "signal": 9}, 120))
@@ -166,6 +171,13 @@ class CMakeTests(unittest.TestCase):
         if os.name == "nt":
             self.assertEqual(cmd, "/tmp/landfall/libx/build/aes_calc -v /tmp/landfall/libx/src/test/words.txt")
         self.assertEqual((cwd, env), ("/tmp/landfall/libx/build", {"DATA": "/tmp/landfall/libx/src/data"}))
+
+    def test_declared_commands_from_ctest_files(self):
+        build = tree({"CTestTestfile.cmake": 'add_test([=[t one]=] "t1" "-v")\nset_tests_properties([=[t one]=] PROPERTIES X "add_test")\n',
+                      "sub/CTestTestfile.cmake": 'add_test([=[t2]=] "C:/b/sub/t2" "a b" "q\\"x")\n'})
+        self.assertEqual(cmake.declared_commands(build), {"t one": ["t1", "-v"], "t2": ["C:/b/sub/t2", "a b", 'q"x']})
+        open(os.path.join(build, "t1"), "w").close()
+        self.assertEqual(cmake.resolved_argv({"argv": ["t1", "-v"], "cwd": build})[0], build.replace("\\", "/") + "/t1")
 
     def test_ctest_verdicts(self):
         self.assertEqual(target.ctest_verdict({"will_fail": True}, "fail", ""), "pass")

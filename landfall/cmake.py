@@ -26,6 +26,43 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 """
 
 
+TOKEN = re.compile(r'\[(=*)\[(.*?)\]\1\]|"((?:[^"\\]|\\.)*)"|([^\s()"]+)', re.S)
+ADD_TEST = re.compile(r"^add_test\((.*)\)\s*$", re.M)
+
+
+def _args(text):
+    """CMake arguments: [=[bracket]=], "quoted" (with escapes) and plain."""
+    out = []
+    for m in TOKEN.finditer(text):
+        out.append(m.group(2) if m.group(2) is not None else
+                   re.sub(r"\\(.)", r"\1", m.group(3)) if m.group(3) is not None else m.group(4))
+    return out
+
+
+def declared_commands(build):
+    """name -> argv as the project declared it, from the CTestTestfile.cmake files configure wrote.
+    Known before anything is built (ctest's JSON leaves out the command of a test whose program
+    does not exist yet)."""
+    commands = {}
+    for root, dirs, files in os.walk(build):
+        dirs[:] = [d for d in dirs if d != "CMakeFiles"]
+        if "CTestTestfile.cmake" in files:
+            with open(os.path.join(root, "CTestTestfile.cmake"), encoding="utf-8", errors="replace") as f:
+                for m in ADD_TEST.finditer(f.read()):
+                    args = _args(m.group(1))
+                    if args:
+                        commands[args[0]] = args[1:]
+    return commands
+
+
+def resolved_argv(test):
+    """The command as ctest runs it: a bare program name is looked for in the test's folder first."""
+    argv = list(test["argv"])
+    if argv and "/" not in argv[0] and "\\" not in argv[0] and os.path.isfile(os.path.join(test["cwd"], argv[0])):
+        argv[0] = test["cwd"].replace("\\", "/").rstrip("/") + "/" + argv[0]
+    return argv
+
+
 def _prefix(path):
     """A case-insensitive pattern for a host folder, in either slash form, as CMake writes it."""
     return re.compile(re.escape(path.replace("\\", "/")).replace("/", r"[\\/]"), re.I if os.name == "nt" else 0)
@@ -63,11 +100,11 @@ class CMake:
             data = json.loads(out[out.index("{"):])
         except ValueError:
             return None
-        tests = []
+        declared, tests = declared_commands(self.build), []
         for t in data.get("tests", []):
             props = {p["name"]: p["value"] for p in t.get("properties", [])}
             env = dict(e.split("=", 1) for e in props.get("ENVIRONMENT", []) if "=" in e)
-            tests.append({"name": t["name"], "argv": t.get("command") or [], "cwd": props.get("WORKING_DIRECTORY", self.build),
+            tests.append({"name": t["name"], "argv": declared.get(t["name"], t.get("command") or []), "cwd": props.get("WORKING_DIRECTORY", self.build),
                           "env": env, "will_fail": bool(props.get("WILL_FAIL")),
                           "pass_regex": props.get("PASS_REGULAR_EXPRESSION", []),
                           "fail_regex": props.get("FAIL_REGULAR_EXPRESSION", []),
@@ -94,5 +131,5 @@ def to_target(test, src, build, rdir):
     """A ctest record with host folders mapped into the copy on the target: (cmd, cwd, env)."""
     def m(a):
         return _prefix(src).sub(rdir + "/src", _prefix(build).sub(rdir + "/build", a)).replace("\\", "/")
-    cmd = " ".join(shlex.quote(m(a)) for a in test["argv"])
+    cmd = " ".join(shlex.quote(m(a)) for a in resolved_argv(test))
     return cmd, m(test["cwd"]), {k: m(v) for k, v in test["env"].items()}
