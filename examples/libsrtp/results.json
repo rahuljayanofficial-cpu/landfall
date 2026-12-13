@@ -1,0 +1,234 @@
+{
+ "library": "libsrtp",
+ "upstream": "https://github.com/cisco/libsrtp",
+ "commit": "a7bb7405c45d9749631bc68a113582f9db75ad92",
+ "status": "partly ported",
+ "build_system": "cmake",
+ "toolchain": "QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0",
+ "target": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
+ "when": "2026-12-13T20:09:22",
+ "tests": {
+  "frozen": 14,
+  "frozen_from": "ctest --show-only=json-v1",
+  "frozen_sha256": "310eeead98b7b5b928692f33a66825d88a3ff04d83ee0e1852c116d9f48c7a6c",
+  "passed": 12,
+  "failed": 2,
+  "crashed": 0,
+  "hung": 0,
+  "could_not_start": 0,
+  "lost": 0
+ },
+ "patches": {
+  "tried": 1,
+  "kept": 1,
+  "rejected": 0
+ },
+ "patch_list": [
+  {
+   "id": "R005",
+   "rule": "link-libsocket",
+   "why": "QNX SDP 8.0 defines getifaddrs() in libsocket.so, not in its libc.so, so on QNX every target links socket (link_libraries after project(), inside if(CMAKE_SYSTEM_NAME STREQUAL \"QNX\"))",
+   "trigger": "$QNX_BASE\\host\\win64\\x86_64\\usr\\bin\\x86_64-pc-nto-qnx8.0.0-ld: $QNX_BASE/target/qnx/x86_64/usr/lib\\libpcap.a(fad-getad.o): undefined reference to symbol 'getifaddrs@@libsocket.so.4'",
+   "files": [
+    "CMakeLists.txt"
+   ],
+   "commit": "265293d",
+   "status": "kept"
+  }
+ ],
+ "results": [
+  {
+   "name": "datatypes_driver",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "after:  8877665544332211",
+    "1234: 4d2",
+    "as octet string: d204000000000000",
+    "bswapped octet string: 00000000000004d2",
+    "Buffer before: 000102030405060708090a0b0c0d0e0f",
+    "Buffer after: 00000000000000000000000000000000"
+   ]
+  },
+  {
+   "name": "cipher_driver",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "testing cipher api for AES-128 GCM using openssl...passed",
+    "testing cipher multi for AES-128 counter mode using openssl e[0,1,2,3,4,5,] d[0,1,2,3,4,5,]...passed",
+    "testing cipher multi for AES-128 GCM using openssl e[0,1,2,3,4,5,] d[0,1,2,3,4,5,]...passed",
+    "testing output buffering for cipher null cipher...passed",
+    "testing output buffering for cipher AES-128 counter mode using openssl...passed",
+    "testing output buffering for cipher AES-256 counter mode using openssl...passed"
+   ]
+  },
+  {
+   "name": "kernel_driver",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "srtp_crypto_kernel successfully initalized",
+    "checking srtp_crypto_kernel status...",
+    "srtp_crypto_kernel passed self-tests",
+    "srtp_crypto_kernel successfully shut down"
+   ]
+  },
+  {
+   "name": "rdbx_driver",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "testing srtp_rdbx_t (ws=1024)...",
+    "testing sequential insertion...passed",
+    "testing for false positives...passed",
+    "testing non-sequential insertion...passed",
+    "testing insertion with large gaps...passed",
+    "passed"
+   ]
+  },
+  {
+   "name": "replay_driver",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "testing anti-replay database (srtp_rdb_t)...",
+    "done",
+    "rdb_check/rdb_adds per second: 1.071841e+07"
+   ]
+  },
+  {
+   "name": "roc_driver",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "David A. McGrew",
+    "Cisco Systems, Inc.",
+    "testing index functions...",
+    "testing sequential insertion...done",
+    "testing non-sequential insertion...done",
+    "passed"
+   ]
+  },
+  {
+   "name": "srtp_driver",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "testing cryptex_not_in_place_distinct_buffer()...passed",
+    "testing missing session keys handling()...passed",
+    "testing rtcp gcm not encrypted handling()...passed",
+    "testing gcm unprotect not in place()...passed",
+    "testing rtcp gcm unprotect not in place()...passed",
+    "testing srtp_stream_list...passed"
+   ]
+  },
+  {
+   "name": "srtp_driver_not_in_place_io",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "testing cryptex_not_in_place_distinct_buffer()...passed",
+    "testing missing session keys handling()...passed",
+    "testing rtcp gcm not encrypted handling()...passed",
+    "testing gcm unprotect not in place()...passed",
+    "testing rtcp gcm unprotect not in place()...passed",
+    "testing srtp_stream_list...passed"
+   ]
+  },
+  {
+   "name": "test_srtp",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "Test srtp_calc_aead_iv_srtcp_all_zero_input_yield_zero_output()... [ OK ]",
+    "Test srtp_calc_aead_iv_srtcp_seq_num_over_0x7FFFFFFF_bad_param()... [ OK ]",
+    "Test srtp_calc_aead_iv_srtcp_distinct_iv_per_sequence_number()... [ OK ]",
+    "Test srtp_policy_validate_rejects_oversized_auth_tag()... [ OK ]",
+    "Test srtp_unprotect_rtcp_aead_rejected_aad_is_not_carried_over()... [ OK ]",
+    "SUCCESS: No unit tests have failed."
+   ]
+  },
+  {
+   "name": "test_srtp_policy",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "Test srtp_policy_null_null_no_key_mki_rejected()... [ OK ]",
+    "Test srtp_profile_supported_matches_create()... [ OK ]",
+    "Test srtp_policy_all_functions_null_policy()... [ OK ]",
+    "Test srtp_policy_roc_and_packet_index_are_exclusive()... [ OK ]",
+    "Test srtp_policy_initial_index_rejected_on_template()... [ OK ]",
+    "SUCCESS: No unit tests have failed."
+   ]
+  },
+  {
+   "name": "test_util",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "Test base64_decode_full_length_key()...         [ OK ]",
+    "Test base64_decode_rejects_short_string()...    [ OK ]",
+    "Test base64_decode_rejects_unaligned_length()... [ OK ]",
+    "SUCCESS: No unit tests have failed."
+   ]
+  },
+  {
+   "name": "rcc_test",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "Test rcc_gcm_mode3_roc_tamper_detected()...     [ OK ]",
+    "Test rcc_gcm_mode3_with_mki_field_order()...    [ OK ]",
+    "Test rcc_gcm_mode3_wildcard_inbound_late_join()... [ OK ]",
+    "Test rcc_gcm_mode3_carry_replay_rejected()...   [ OK ]",
+    "Test rcc_gcm_mode3_sender_rejects_unprotect()... [ OK ]",
+    "SUCCESS: No unit tests have failed."
+   ]
+  },
+  {
+   "name": "rtpw_test",
+   "status": "fail",
+   "code": 254,
+   "signal": 0,
+   "last_output": [
+    "/tmp/landfall/libsrtp/src/test/rtpw_test.sh : starting rtpw receiver process...",
+    "/tmp/landfall/libsrtp/src/test/rtpw_test.sh : receiver PID = 5558296",
+    "/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory",
+    "1",
+    "/tmp/landfall/libsrtp/src/test/rtpw_test.sh : error"
+   ],
+   "diagnosis": "the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory`"
+  },
+  {
+   "name": "rtpw_test_gcm",
+   "status": "fail",
+   "code": 254,
+   "signal": 0,
+   "last_output": [
+    "/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh : starting GCM mode 128-bit rtpw receiver process...",
+    "/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh : receiver PID = 5611544",
+    "/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory",
+    "1",
+    "/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh : error"
+   ],
+   "diagnosis": "the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory`"
+  }
+ ],
+ "blocking": [
+  "rtpw_test (fail): the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory`",
+  "rtpw_test_gcm (fail): the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory`"
+ ]
+}

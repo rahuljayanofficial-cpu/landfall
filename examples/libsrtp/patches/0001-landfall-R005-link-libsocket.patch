@@ -1,0 +1,30 @@
+From 265293ddd57597ad772e93069e55728616cb1e46 Mon Sep 17 00:00:00 2001
+From: Landfall <landfall@localhost>
+Date: Sun, 13 Dec 2026 20:07:15 +0530
+Subject: [PATCH] landfall R005 link-libsocket
+
+QNX SDP 8.0 defines getifaddrs() in libsocket.so, not in its libc.so, so on QNX every target links socket (link_libraries after project(), inside if(CMAKE_SYSTEM_NAME STREQUAL "QNX")).
+Trigger: $QNX_BASE\host\win64\x86_64\usr\bin\x86_64-pc-nto-qnx8.0.0-ld: $QNX_BASE/target/qnx/x86_64/usr/lib\libpcap.a(fad-getad.o): undefined reference to symbol 'getifaddrs@@libsocket.so.4'
+---
+ CMakeLists.txt | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 339ffd0..350d181 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.21)
+ 
+ project(libsrtp3 VERSION 3.0.0 LANGUAGES C)
+ 
++# Landfall R005: QNX keeps the socket API in libsocket, not in libc.
++if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++  link_libraries(socket)
++endif()
++
+ set(CMAKE_C_STANDARD 99)
+ set(CMAKE_C_STANDARD_REQUIRED ON)
+ set(CMAKE_C_EXTENSIONS ON)
+-- 
+2.56.0.windows.4
+

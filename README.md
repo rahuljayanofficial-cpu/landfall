@@ -14,8 +14,9 @@ if no test that passed before fails after it.
 
 1. **Freezes the test list** before anything is changed, and records its sha256:
    - Makefile projects: from the dry run of the test target (`make -n check`, `test`, `tests`, ...), in `landfall/discover.py`.
-   - CMake projects: from ctest's own list (`ctest --show-only=json-v1`), with each test's command, folder,
-     environment, `WILL_FAIL`, pass/fail expressions and timeout, in `landfall/cmake.py`.
+   - CMake projects: from the test list that configure writes, before anything is built. The commands come
+     from `CTestTestfile.cmake`, and each test's folder, environment, `WILL_FAIL`, pass/fail expressions and
+     timeout come from `ctest --show-only=json-v1` (`landfall/cmake.py`).
 2. **Cross-builds** with the QNX SDP 8.0 compilers (`qcc -Vgcc_ntox86_64`). Make variables are given on
    the command line; CMake gets a QNX toolchain file (`CMAKE_SYSTEM_NAME QNX`, `qcc`, find root `$QNX_TARGET`).
 3. **Fixes build errors with named rules**, one small commit each (`landfall/rules.py`). A rule acts
@@ -30,7 +31,8 @@ if no test that passed before fails after it.
 4. **Runs every frozen test on the QNX target**, each under `landfall-run` (`runner/landfall-run.c`). This
    is a small QNX program. A timer delivers a pulse to its channel at the deadline, a waiter thread delivers
    another when the test exits, and `MsgReceive()` acts on whichever comes first. A hung test is killed with
-   its whole process group. Crashes, hangs and tests that cannot start are reported, never skipped.
+   its whole process group, and whatever a finished test left running in its group is ended too. Crashes,
+   hangs and tests that cannot start are reported, never skipped.
 5. **Gates every later patch** (`--try`, in `landfall/port.py`):
    - a patch that edits the project's own tests is refused before it is built;
    - it must apply, the project must still build, and the frozen test list must be unchanged;
@@ -39,7 +41,8 @@ if no test that passed before fails after it.
    - otherwise it is kept, as its own commit, with its author's description.
 6. **Diagnoses what still fails** (`landfall/diagnose.py`). It finds the assertion the test printed last in
    the test sources, says what kind of check it is (for example an exact `==` on a floating-point value),
-   and where the checked value is set. Crashes are named by signal, and hangs by the timer.
+   and where the checked value is set. It also names a command that the test needs and the target lacks.
+   Crashes are named by signal, and hangs by the timer.
 7. **Writes the port**: `patches/` (from `git format-patch`), `build-qnx.sh`, `qnx-toolchain.cmake` (CMake
    projects), `run-tests-qnx.sh`, `frozen-tests.json`, `results.json`, `rejected/` (the refused patches), and a
    README that says what was patched and why, which tests pass, and what still blocks.
@@ -69,7 +72,21 @@ if no test that passed before fails after it.
 - Result: 3 of 3 tests pass on QNX 8.0. Of 5 patches tried, 3 were kept and 2 rejected. The target's own
   output for each run is in `logs/`.
 
-{{LIBSRTP}}
+### libsrtp (Secure RTP, CMake): 12 of 14 tests pass, 2 blocked by a missing `ps`
+
+`examples/libsrtp/` is Landfall's output for https://github.com/cisco/libsrtp (BSD-3-Clause) at commit
+`a7bb7405c4`, from one run (`logs/landfall-run.log`):
+
+- It froze 14 tests from ctest's list before any change.
+- Build 1 failed when linking `rtp_decoder`: the SDP's static `libpcap.a` needs `getifaddrs`, which QNX
+  keeps in `libsocket.so`. `R005 link-libsocket` added a five-line block to `CMakeLists.txt`
+  (`link_libraries(socket)` inside `if(CMAKE_SYSTEM_NAME STREQUAL "QNX")`). Build 2 passed, and the
+  test list was unchanged.
+- On the target, 12 tests passed: the crypto, replay, ROC and SRTP drivers and the four unit-test programs.
+- 2 failed, `rtpw_test` and `rtpw_test_gcm`. Landfall's diagnosis: each script checks its background
+  receiver with `ps -e | grep`, and the target has no `ps` command (QNX lists processes with `pidin`). The
+  script stops there, before it sends any SRTP traffic. The only fix would be to edit the project's test
+  scripts, which the gate refuses, so they are reported as blocking.
 
 ## Run it
 

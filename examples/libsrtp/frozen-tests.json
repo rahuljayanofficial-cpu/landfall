@@ -1,0 +1,188 @@
+{
+ "entry": "ctest",
+ "count": 14,
+ "sha256": "310eeead98b7b5b928692f33a66825d88a3ff04d83ee0e1852c116d9f48c7a6c",
+ "tests": [
+  {
+   "name": "datatypes_driver",
+   "argv": [
+    "datatypes_driver",
+    "-v"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "cipher_driver",
+   "argv": [
+    "cipher_driver",
+    "-v"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "kernel_driver",
+   "argv": [
+    "kernel_driver",
+    "-v"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "rdbx_driver",
+   "argv": [
+    "rdbx_driver",
+    "-v"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "replay_driver",
+   "argv": [
+    "replay_driver",
+    "-v"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "roc_driver",
+   "argv": [
+    "roc_driver",
+    "-v"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "srtp_driver",
+   "argv": [
+    "srtp_driver",
+    "-v"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "srtp_driver_not_in_place_io",
+   "argv": [
+    "srtp_driver",
+    "-v",
+    "-n"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "test_srtp",
+   "argv": [
+    "test_srtp"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "test_srtp_policy",
+   "argv": [
+    "test_srtp_policy"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "test_util",
+   "argv": [
+    "test_util"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "rcc_test",
+   "argv": [
+    "rcc_test"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "rtpw_test",
+   "argv": [
+    "$SRC/test/rtpw_test.sh",
+    "-w",
+    "$SRC/test/words.txt"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  },
+  {
+   "name": "rtpw_test_gcm",
+   "argv": [
+    "$SRC/test/rtpw_test_gcm.sh",
+    "-w",
+    "$SRC/test/words.txt"
+   ],
+   "cwd": "$BUILD",
+   "env": {},
+   "will_fail": false,
+   "pass_regex": [],
+   "fail_regex": [],
+   "timeout": 0
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+landfall: libsrtp @ a7bb7405c4 from https://github.com/cisco/libsrtp
+toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0
+1. froze 14 tests from 'ctest --show-only=json-v1': datatypes_driver, cipher_driver, kernel_driver, rdbx_driver, replay_driver, roc_driver, srtp_driver, srtp_driver_not_in_place_io, test_srtp, test_srtp_policy, test_util, rcc_test, rtpw_test, rtpw_test_gcm (sha256 310eeead98b7)
+2. build 1: failed, undefined-symbol getifaddrs: $QNX_BASE\host\win64\x86_64\usr\bin\x86_64-pc-nto-qnx8.0.0-ld: $QNX_BASE/target/qnx/x86_64/usr/lib\libpcap.a(fad-getad.o): undefined reference to symbol 'getifaddrs@@libsocket.so.4'
+   R005 link-libsocket -> CMakeLists.txt (commit 265293d)
+2. build 2: ok
+3. test list unchanged after 1 patch(es): 14 tests
+4. target: QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+   ran 14 tests: 12 passed, 2 failed, 0 crashed, 0 hung, 0 could not start, 0 lost
+6. partly ported: 12 of 14 tests pass; port written to landfall-work\libsrtp\port (1 patch(es) tried: 1 kept, 0 rejected)
+   blocking: rtpw_test (fail): the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory`
+   blocking: rtpw_test_gcm (fail): the test runs the command `ps`, which the target does not have: `/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory`
+exit 1
