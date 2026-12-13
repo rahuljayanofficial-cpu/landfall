@@ -1,6 +1,6 @@
 # libnmea for QNX 8.0
 
-Ported by Landfall from https://github.com/jacketizer/libnmea.git at commit `91fd4338a8f648de9b174d7aac954fedce8852aa`. The upstream licence applies to the upstream code and to these patches.
+Ported by Landfall from https://github.com/jacketizer/libnmea.git at commit `91fd4338a8f648de9b174d7aac954fedce8852aa`. The upstream licence (copied here as `UPSTREAM-*`) applies to the upstream code and to these patches.
 
 - Status: **ported** (3 of 3 tests pass on the target)
 - Toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0

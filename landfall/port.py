@@ -363,6 +363,9 @@ def finish(run, proj, frozen, status, blocking):
     os.makedirs(os.path.join(out, "patches"))
     if any(p["status"] == "kept" for p in patches):
         git(src, "format-patch", "-q", "-o", os.path.join(out, "patches"), run["base"] + "..HEAD")
+    for f in sorted(os.listdir(src)) if os.path.isdir(src) else []:      # keep the upstream licence with the patches
+        if re.match(r"(LICEN[CS]E|COPYING|NOTICE)(\.\w+)?$", f, re.I) and os.path.isfile(os.path.join(src, f)):
+            shutil.copy(os.path.join(src, f), os.path.join(out, "UPSTREAM-" + f))
     for entry, path in run["tried"]:
         if entry["status"] == "rejected":
             os.makedirs(os.path.join(out, "rejected"), exist_ok=True)
@@ -426,7 +429,7 @@ def readme(s, proj):
     t, kept = s["tests"], [p for p in s["patch_list"] if p["status"] == "kept"]
     rejected = [p for p in s["patch_list"] if p["status"] == "rejected"]
     lines = ["# %s for QNX 8.0" % s["library"], "",
-             "Ported by Landfall from %s at commit `%s`. The upstream licence applies to the upstream code and to these patches." % (s["upstream"], s["commit"]),
+             "Ported by Landfall from %s at commit `%s`. The upstream licence (copied here as `UPSTREAM-*`) applies to the upstream code and to these patches." % (s["upstream"], s["commit"]),
              "", "- Status: **%s** (%d of %d tests pass on the target)" % (s["status"], t["passed"], t["frozen"]),
              "- Toolchain: %s" % s["toolchain"], "- Target: %s" % (s["target"] or "not reached")]
     lines += ["- Given to the target for the tests: %s" % ", ".join("`%s` (the SDP's `%s`)" % kv for kv in s["target_tools"].items())] if s.get("target_tools") else []

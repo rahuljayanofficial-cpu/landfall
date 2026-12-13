@@ -59,7 +59,8 @@ if no test that passed before fails after it.
   XOPEN_SOURCE is not supported`, and `R004` fixed it. Build 3 passed.
 - On the target, 2 tests passed and 1 failed. `utests-parse` stopped at `tests/unit-tests/test_parse.c:22`.
   That check compares the minutes parsed by `atof()` with the literal `11.12` using `==`, so it needs a
-  bit-exact match (Landfall's diagnosis).
+  bit-exact match (Landfall's diagnosis). An exact `==` on a parsed double is not portable. On the QNX target
+  the parsed value differs from the literal in its last bit, so the port computes the minutes exactly.
 - Three later patches went through the gate. They are in `candidates/`, hand-written for this demo:
   - `01-test-tolerance` makes that check tolerant. It was **refused** before building, because it edits the
     project's own test.
