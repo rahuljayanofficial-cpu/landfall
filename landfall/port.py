@@ -256,6 +256,12 @@ def port(url, ref, name, sdp, target, work, seconds, tries=(), cmake_exe=None):
     results = on_target(run, proj, target, frozen, "target-tests.log")
     say("4. target: %s" % run["uname"])
     say("   ran %d tests: %s" % (len(results), counts(results)))
+    run["first_run"] = {"counts": counts(results), "results": []}
+    for r in results:
+        d = diagnose.explain(src, r, seconds) if r["status"] != "pass" else ""
+        run["first_run"]["results"].append({"name": r["name"], "status": r["status"], "diagnosis": d})
+        if d:
+            say("   %s (%s): %s" % (r["name"], r["status"], d))
     # The patches above were needed for the first build, so no test could pass before them: they stay.
     for p in patches:
         p["status"] = "kept"
@@ -383,6 +389,7 @@ def finish(run, proj, frozen, status, blocking):
                     "rejected": sum(1 for p in patches if p["status"] == "rejected")},
         "patch_list": patches, "results": results, "blocking": blocking,
         "target_tools": {k: os.path.basename(v) for k, v in run.get("tools", {}).items()},
+        "first_run": run.get("first_run"),
     }
     with open(os.path.join(out, "results.json"), "w") as f:
         json.dump(summary, f, indent=1)

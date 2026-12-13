@@ -88,9 +88,9 @@ if no test that passed before fails after it.
 - On the target, 12 tests passed: the crypto, replay, ROC and SRTP drivers and the four unit-test programs.
 - 2 failed, `rtpw_test` and `rtpw_test_gcm`. Landfall's diagnosis: each script checks its background
   receiver with `ps -e | grep`, and this minimal target image has no `ps`. The script stops there, before it
-  sends any SRTP traffic. The SDP ships `toybox`, which provides `ps`, so a target image that includes it
-  should let both tests run. That has not been tried yet. Editing the test scripts is not an option: the gate
-  refuses it.
+  sends any SRTP traffic. A second run gave the target the SDP's `toybox` as `ps` (`--target-tool`). That
+  toybox has no `ps` applet (`toybox: Unknown command ps`), so the result stayed 12 of 14. Editing the test
+  scripts is not an option: the gate refuses it.
 - One line of `replay_driver`'s output reports a speed. It is replaced in the logs and in `results.json`,
   because Landfall publishes no timings of the target.
 
