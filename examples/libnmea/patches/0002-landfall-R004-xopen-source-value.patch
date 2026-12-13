@@ -1,0 +1,27 @@
+From bbe7df578776cbe5d109eaddd88d26ad4d28776a Mon Sep 17 00:00:00 2001
+From: Landfall <landfall@localhost>
+Date: Sun, 13 Dec 2026 18:23:34 +0530
+Subject: [PATCH 2/2] landfall R004 xopen-source-value
+
+QNX SDP 8.0's <sys/platform.h> accepts _XOPEN_SOURCE only as 500, 600, 700, so a define without a value gets 700 (the highest it accepts).
+Trigger: $QNX_BASE/target/qnx/usr/include/sys/platform.h:172:18: error: #error This version of XOPEN_SOURCE is not supported
+---
+ src/parsers/parse.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/parsers/parse.h b/src/parsers/parse.h
+index ca6b0bd..f510eaf 100644
+--- a/src/parsers/parse.h
++++ b/src/parsers/parse.h
+@@ -2,7 +2,7 @@
+ #define INC_NMEA_PARSE_H
+ 
+ #ifndef _XOPEN_SOURCE
+-#define _XOPEN_SOURCE /* glibc2 needs this */
++#define _XOPEN_SOURCE 700 /* glibc2 needs this */
+ #endif
+ 
+ #include <stdlib.h>
+-- 
+2.56.0.windows.4
+

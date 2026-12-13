@@ -1,0 +1,84 @@
+{
+ "library": "libnmea",
+ "upstream": "https://github.com/jacketizer/libnmea.git",
+ "commit": "91fd4338a8f648de9b174d7aac954fedce8852aa",
+ "status": "partly ported",
+ "toolchain": "QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0",
+ "target": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
+ "when": "2026-12-13T18:23:44",
+ "tests": {
+  "frozen": 3,
+  "frozen_sha256": "b6781b76e36095fd870a1e26e8ba1c7cca9afcdd00c6c5f40c4f0d529a0bb20f",
+  "passed": 2,
+  "failed": 1,
+  "crashed": 0,
+  "hung": 0,
+  "could_not_start": 0,
+  "lost": 0
+ },
+ "patches": {
+  "applied": 2,
+  "kept": 2,
+  "rejected": 0
+ },
+ "patch_list": [
+  {
+   "id": "R001",
+   "rule": "link-libc-dl",
+   "why": "QNX SDP 8.0 ships no libdl; dlopen() is defined in its libc.so, so -ldl is dropped from the build files",
+   "trigger": "$QNX_BASE\\host\\win64\\x86_64\\usr\\bin\\x86_64-pc-nto-qnx8.0.0-ld: cannot find -ldl: No such file or directory",
+   "files": [
+    "Makefile"
+   ],
+   "commit": "8456156",
+   "status": "kept"
+  },
+  {
+   "id": "R004",
+   "rule": "xopen-source-value",
+   "why": "QNX SDP 8.0's <sys/platform.h> accepts _XOPEN_SOURCE only as 500, 600, 700, so a define without a value gets 700 (the highest it accepts)",
+   "trigger": "$QNX_BASE/target/qnx/usr/include/sys/platform.h:172:18: error: #error This version of XOPEN_SOURCE is not supported",
+   "files": [
+    "src/parsers/parse.h"
+   ],
+   "commit": "bbe7df5",
+   "status": "kept"
+  }
+ ],
+ "results": [
+  {
+   "name": "utests",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "\u2022 should return NULL when sentence is empty",
+    "\u2022 should return NULL when sentence is invalid",
+    "\u2022 should return NULL when sentence is NULL"
+   ]
+  },
+  {
+   "name": "utests-parse",
+   "status": "fail",
+   "code": 1,
+   "signal": 0,
+   "last_output": [
+    "\u2022 should return return 0 when successfull",
+    "\u2022 pos->degrees should be 123",
+    "\u00d7 pos->minutes should be 11.12"
+   ]
+  },
+  {
+   "name": "utests-nmea",
+   "status": "pass",
+   "code": 0,
+   "signal": 0,
+   "last_output": [
+    "\u2022 should return 0 when there is a value",
+    "\u2022 should return -1 when the string is empty",
+    "\u2022 should return -1 on NULL"
+   ]
+  }
+ ],
+ "blocking": []
+}

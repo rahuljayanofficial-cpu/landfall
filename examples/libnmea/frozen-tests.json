@@ -1,0 +1,37 @@
+{
+ "entry": "check",
+ "count": 3,
+ "sha256": "b6781b76e36095fd870a1e26e8ba1c7cca9afcdd00c6c5f40c4f0d529a0bb20f",
+ "tests": [
+  {
+   "name": "utests",
+   "cmd": "./utests",
+   "env": {
+    "LIBRARY_PATH": "build",
+    "C_INCLUDE_PATH": "build",
+    "LD_LIBRARY_PATH": "build",
+    "NMEA_PARSER_PATH": "build/nmea/"
+   }
+  },
+  {
+   "name": "utests-parse",
+   "cmd": "./utests-parse",
+   "env": {
+    "LIBRARY_PATH": "build",
+    "C_INCLUDE_PATH": "build",
+    "LD_LIBRARY_PATH": "build",
+    "NMEA_PARSER_PATH": "build/nmea/"
+   }
+  },
+  {
+   "name": "utests-nmea",
+   "cmd": "./utests-nmea",
+   "env": {
+    "LIBRARY_PATH": "build",
+    "C_INCLUDE_PATH": "build",
+    "LD_LIBRARY_PATH": "build",
+    "NMEA_PARSER_PATH": "build/nmea/"
+   }
+  }
+ ]
+}

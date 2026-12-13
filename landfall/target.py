@@ -1,0 +1,121 @@
+"""The QNX 8.0 target: reach it over ssh, copy the built tree, run the frozen tests there."""
+import os
+import re
+import shlex
+import subprocess
+import tarfile
+import tempfile
+import time
+
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+RESULT = re.compile(r"^LANDFALL-RESULT name=(\S+) status=(\w+) code=(-?\d+) signal=(-?\d+)\s*$", re.M)
+SKIP_DIRS = {".git"}
+SKIP_EXT = (".o", ".d", ".obj", ".tar")
+
+
+def _mode(path):
+    """Windows keeps no execute bit: mark QNX programs, shared libraries and scripts executable."""
+    with open(path, "rb") as f:
+        head = f.read(4)
+    executable = head == b"\x7fELF" or head[:2] == b"#!"
+
+    def fix(info):
+        info.mode = 0o755 if executable else 0o644
+        return info
+    return fix
+
+
+class Target:
+    def __init__(self, host, port, key, known_hosts, user="root", root="/tmp/landfall"):
+        self.dest, self.port, self.root = "%s@%s" % (user, host), str(port), root
+        self.opts = ["-i", key, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=" + known_hosts,
+                     "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "LogLevel=ERROR"]
+
+    def ssh(self, command, timeout=600):
+        p = subprocess.run(["ssh"] + self.opts + ["-p", self.port, self.dest, command],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        return p.returncode, p.stdout, p.stderr
+
+    def put(self, local, remote, timeout=600):
+        p = subprocess.run(["scp", "-O", "-q"] + self.opts + ["-P", self.port, local, "%s:%s" % (self.dest, remote)],
+                           capture_output=True, text=True, errors="replace", timeout=timeout)
+        if p.returncode:
+            raise SystemExit("copy to the target failed: " + p.stderr.strip())
+
+    def wait(self, seconds=300):
+        """uname -a of the target, retrying until its sshd answers."""
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                rc, out, err = self.ssh("uname -a", timeout=40)
+            except subprocess.TimeoutExpired:
+                rc, out = -1, ""
+            if rc == 0 and out.startswith("QNX"):
+                return out.strip()
+            time.sleep(5)
+        raise SystemExit("no QNX target answered ssh at %s port %s" % (self.dest, self.port))
+
+    def deploy(self, src, name, runner):
+        """Copy the built tree (sources, programs, libraries, test data; no .git, no objects)."""
+        fd, archive = tempfile.mkstemp(suffix=".tar")
+        os.close(fd)
+        try:
+            with tarfile.open(archive, "w") as tar:
+                for root, dirs, files in os.walk(src):
+                    dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+                    for f in files:
+                        if not f.endswith(SKIP_EXT):
+                            path = os.path.join(root, f)
+                            tar.add(path, arcname=os.path.relpath(path, src).replace("\\", "/"), filter=_mode(path))
+            rdir = "%s/%s" % (self.root, name)
+            self._check("rm -rf %s && mkdir -p %s %s/bin" % (rdir, rdir, self.root))
+            self.put(archive, "%s/%s.tar" % (self.root, name))
+            self.put(runner, "%s/bin/landfall-run" % self.root)
+            self._check("cd %s && tar -xf ../%s.tar && rm ../%s.tar && chmod +x %s/bin/landfall-run"
+                        % (rdir, name, name, self.root))
+            return rdir
+        finally:
+            os.remove(archive)
+
+    def _check(self, command):
+        rc, out, err = self.ssh(command)
+        if rc:
+            raise SystemExit("on the target, '%s' failed: %s" % (command, (err or out).strip()))
+
+    def run_tests(self, rdir, tests, seconds, log_path):
+        """Run every frozen test once, each under landfall-run's timer; return one result per test."""
+        lines = ["#!/bin/sh", "cd %s || exit 99" % rdir]
+        for t in tests:
+            cmd = t["cmd"]
+            simple = not re.search(r"[|&;<>()`$]", cmd)      # a plain command: exec it, so signals reach us
+            body = shlex.quote(("exec " if simple else "") + cmd)
+            env = " ".join("%s=%s" % (k, shlex.quote(v)) for k, v in t["env"].items())
+            lines += ["echo LANDFALL-BEGIN %s" % t["name"],
+                      "%s %s/bin/landfall-run -t %d -n %s -- sh -c %s 2>&1"
+                      % (env, self.root, seconds, shlex.quote(t["name"]), body),
+                      "echo LANDFALL-END %s" % t["name"]]
+        fd, script = tempfile.mkstemp(suffix=".sh")
+        with os.fdopen(fd, "w", newline="\n") as f:
+            f.write("\n".join(lines) + "\n")
+        try:
+            self.put(script, "%s/landfall-tests.sh" % rdir)
+        finally:
+            os.remove(script)
+        try:
+            rc, out, err = self.ssh("sh %s/landfall-tests.sh" % rdir, timeout=len(tests) * (seconds + 30) + 120)
+        except subprocess.TimeoutExpired as e:
+            out, err = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or ""), "host timeout"
+        with open(log_path, "w", encoding="utf-8") as f:
+            f.write(out + ("\n[stderr]\n" + err if err else ""))
+        results = {}
+        for block in out.split("LANDFALL-BEGIN ")[1:]:
+            name = block.split("\n", 1)[0].strip()
+            m = RESULT.search(block)
+            if m:
+                status, code = m.group(2), int(m.group(3))
+                if status == "fail" and code in (126, 127) and re.search(r"cannot execute|not found", block):
+                    status = "error"                      # the shell could not start it: not a test verdict
+                said = [l.strip() for l in ANSI.sub("", block[len(name):m.start()]).splitlines() if l.strip()]
+                results[name] = {"status": status, "code": code, "signal": int(m.group(4)), "last_output": said[-3:]}
+        return [dict(name=t["name"], **results.get(t["name"], {"status": "lost", "code": -1, "signal": 0, "last_output": []}))
+                for t in tests]
