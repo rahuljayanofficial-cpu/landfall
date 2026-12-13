@@ -352,7 +352,7 @@ def gate(run, proj, target, frozen, before, patch, n):
 def write_build_script(W, name, sdp, proj, commands):
     with open(os.path.join(W, "build-qnx.sh"), "w", newline="\n") as f:
         f.write("#!/bin/sh\n# Rebuild %s for QNX 8.0 (%s) from the top of the patched tree, with the SDP environment\n"
-                "# loaded (qnxsdp-env). These are the commands Landfall ran.\nset -e\n%s\n" % (name, sdp.variant, "\n".join(commands)))
+                "# loaded (qnxsdp-env). The same build Landfall ran, without this machine's paths.\nset -e\n%s\n" % (name, sdp.variant, "\n".join(commands)))
 
 
 def finish(run, proj, frozen, status, blocking):

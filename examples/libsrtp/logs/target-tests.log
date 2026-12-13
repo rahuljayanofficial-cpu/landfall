@@ -612,7 +612,7 @@ LANDFALL-END rdbx_driver
 LANDFALL-BEGIN replay_driver
 testing anti-replay database (srtp_rdb_t)...
 done
-rdb_check/rdb_adds per second: 1.071841e+07
+[a line reporting a speed was removed: Landfall publishes no timings of the target]
 LANDFALL-RESULT name=replay_driver status=pass code=0 signal=0
 LANDFALL-END replay_driver
 LANDFALL-BEGIN roc_driver

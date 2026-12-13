@@ -8,6 +8,13 @@ import tempfile
 import time
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+# Landfall publishes no timings of the target: a line that reports a speed is replaced in what it keeps.
+TIMING = re.compile(r"^.*(?:per second|cycles per|throughput|bytes/s|[kMG]bit/s|[kMG]bps).*$", re.I | re.M)
+REDACTED = "[a line reporting a speed was removed: Landfall publishes no timings of the target]"
+
+
+def redact(text):
+    return TIMING.sub(REDACTED, text)
 RESULT = re.compile(r"^LANDFALL-RESULT name=(\S+) status=(\w+) code=(-?\d+) signal=(-?\d+)\s*$", re.M)
 SKIP_DIRS = {".git", "CMakeFiles"}
 SKIP_EXT = (".o", ".d", ".obj", ".tar", ".a")
@@ -111,6 +118,7 @@ class Target:
                                     timeout=sum((t.get("timeout") or seconds) + 30 for t in tests) + 120)
         except subprocess.TimeoutExpired as e:
             out, err = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or ""), "host timeout"
+        out = redact(out)
         with open(log_path, "w", encoding="utf-8") as f:
             f.write(out + ("\n[stderr]\n" + err if err else ""))
         results, tests_by_name = {}, {t["name"]: t for t in tests}

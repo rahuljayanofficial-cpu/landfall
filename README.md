@@ -49,7 +49,7 @@ if no test that passed before fails after it.
 
 ## Examples: real runs on QNX 8.0 (x86_64, in QEMU)
 
-### libnmea (GPS NMEA 0183 parser, Makefile): ported, 3 of 3 tests pass
+### libnmea (GPS NMEA 0183 parser, Makefile): 3 of 3 tests pass (2 of 3 with the rules alone)
 
 `examples/libnmea/` is Landfall's output for https://github.com/jacketizer/libnmea (MIT) at commit
 `91fd4338a8`, from one run (`logs/landfall-run.log`):
@@ -69,7 +69,7 @@ if no test that passed before fails after it.
   - `03-minutes-exact` reads the digits of the minutes as one integer and divides once by a power of ten.
     All tests ran again on the target: `utests-parse` now passes and nothing that passed before fails. It
     was **kept**.
-- Result: 3 of 3 tests pass on QNX 8.0. Of 5 patches tried, 3 were kept and 2 rejected. The target's own
+- Result: 3 of 3 tests pass on QNX 8.0, the third thanks to the gated hand-written patch. Of 5 patches tried, 3 were kept and 2 rejected. The target's own
   output for each run is in `logs/`.
 
 ### libsrtp (Secure RTP, CMake): 12 of 14 tests pass, 2 blocked by a missing `ps`
@@ -82,11 +82,16 @@ if no test that passed before fails after it.
   keeps in `libsocket.so`. `R005 link-libsocket` added a five-line block to `CMakeLists.txt`
   (`link_libraries(socket)` inside `if(CMAKE_SYSTEM_NAME STREQUAL "QNX")`). Build 2 passed, and the
   test list was unchanged.
+- CMake found the SDP's own OpenSSL (`libcrypto.so`) and `libpcap.a`, so libsrtp was built with its OpenSSL
+  backend. That's why its list has no `aes_calc` or `sha1_driver` tests, which belong to the internal backend.
 - On the target, 12 tests passed: the crypto, replay, ROC and SRTP drivers and the four unit-test programs.
 - 2 failed, `rtpw_test` and `rtpw_test_gcm`. Landfall's diagnosis: each script checks its background
-  receiver with `ps -e | grep`, and the target has no `ps` command (QNX lists processes with `pidin`). The
-  script stops there, before it sends any SRTP traffic. The only fix would be to edit the project's test
-  scripts, which the gate refuses, so they are reported as blocking.
+  receiver with `ps -e | grep`, and this minimal target image has no `ps`. The script stops there, before it
+  sends any SRTP traffic. The SDP ships `toybox`, which provides `ps`, so a target image that includes it
+  should let both tests run. That has not been tried yet. Editing the test scripts is not an option: the gate
+  refuses it.
+- One line of `replay_driver`'s output reports a speed. It is replaced in the logs and in `results.json`,
+  because Landfall publishes no timings of the target.
 
 ## Run it
 
@@ -116,7 +121,7 @@ python -m unittest discover -s tests
 | Cross build with SDP 8.0 `qcc`/`q++` (make variables, or a CMake toolchain file with `CMAKE_SYSTEM_NAME QNX`) | `landfall/sdp.py` (`SDP.make_vars`), `landfall/cmake.py` (`TOOLCHAIN`) |
 | Rules from SDP evidence (`nto*-nm -D` on `libc.so` and `libsocket.so`, `<sys/platform.h>`) | `landfall/rules.py` |
 | Test runner on the target: `ChannelCreate`, `ConnectAttach`, `timer_create` with `SIGEV_PULSE_INIT`, `MsgReceive`, `MsgSendPulse`, `posix_spawn` with `POSIX_SPAWN_SETPGROUP` | `runner/landfall-run.c` |
-| Every test, and every gated patch, run over ssh on QNX 8.0 (`uname`: `QNX ... 8.0.0 ... x86_64`) | `landfall/target.py`, `examples/*/target-tests.log` |
+| Every test, and every gated patch, run over ssh on QNX 8.0 (`uname`: `QNX ... 8.0.0 ... x86_64`) | `landfall/target.py`, `examples/*/logs/` |
 
 Landfall measures only the ported library's own tests (pass, fail, crash, hang). It never times or rates QNX itself.
 
