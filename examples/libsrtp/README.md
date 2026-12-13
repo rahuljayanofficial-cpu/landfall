@@ -1,6 +1,6 @@
 # libsrtp for QNX 8.0
 
-Ported by Landfall from https://github.com/cisco/libsrtp at commit `a7bb7405c45d9749631bc68a113582f9db75ad92`. The upstream licence applies to the upstream code and to these patches.
+Ported by Landfall from https://github.com/cisco/libsrtp at commit `a7bb7405c45d9749631bc68a113582f9db75ad92`. The upstream licence (copied here as `UPSTREAM-*`) applies to the upstream code and to these patches.
 
 - Status: **partly ported** (12 of 14 tests pass on the target)
 - Toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0

@@ -32,7 +32,7 @@ pre{white-space:pre-wrap;font-size:24px;line-height:1.35;background:#0C0A10;bord
 </style></head><body><main>
 <h1 id="top">Landfall report &middot; libsrtp</h1>
 <div class="big partly" id="headline"><span class="n">12 of 14</span> tests pass on QNX 8.0</div>
-<div class="sub">The library's own tests, from https://github.com/cisco/libsrtp at commit <code>a7bb7405c4</code>.<br>Built with QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0. Tested on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64.</div>
+<div class="sub">The library's own tests, at upstream commit <code>a7bb7405c4</code>.<br>Built with QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0. Tested on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64.</div>
 <div class="bar"><i class="p" style="width:85.71%"></i><i class="f" style="width:14.29%"></i></div>
 <div class="rule" id="rule"><b>The rule:</b> a patch stays only if no test that passed starts failing. The project's own tests are never edited or skipped.</div>
 <h2 id="story">What happened</h2>
@@ -122,7 +122,7 @@ SUCCESS: No unit tests have failed.</pre></details></td><td><span class="chip pa
 <h2 id="blocking">Still blocking</h2>
 <div class="step no"><div class="ic">!</div><div><div class="what">rtpw_test (fail)</div><div class="why"> the test runs the command <code>ps</code>, which the target does not have: <code>/tmp/landfall/libsrtp/src/test/rtpw_test.sh[239]: ps: cannot execute - No such file or directory</code></div></div></div>
 <div class="step no"><div class="ic">!</div><div><div class="what">rtpw_test_gcm (fail)</div><div class="why"> the test runs the command <code>ps</code>, which the target does not have: <code>/tmp/landfall/libsrtp/src/test/rtpw_test_gcm.sh[263]: ps: cannot execute - No such file or directory</code></div></div></div>
-<h2 id="folder">The port folder</h2><div class="sub">Next to this page: <code>patches/</code> (one commit per fix), <code>build-qnx.sh</code>, <code>run-tests-qnx.sh</code>, <code>frozen-tests.json</code>, <code>results.json</code> and <code>logs/</code>. Apply the patches to a clone of the upstream commit and build with the QNX SDP 8.0 environment loaded.</div>
+<h2 id="folder">The port folder</h2><div class="sub">Next to this page: <code>patches/</code> (one commit per fix), <code>build-qnx.sh</code>, <code>run-tests-qnx.sh</code>, <code>frozen-tests.json</code>, <code>results.json</code> and <code>logs/</code>. Apply the patches to a clone of https://github.com/cisco/libsrtp at commit <code>a7bb7405c4</code> and build with the QNX SDP 8.0 environment loaded.</div>
 <h2 id="log">The run, as Landfall printed it</h2><div class="log"><pre>landfall: libsrtp @ a7bb7405c4 from https://github.com/cisco/libsrtp
 toolchain: QNX SDP 8.0 (qnx800), qcc -Vgcc_ntox86_64, gcc 12.2.0
 1. froze 14 tests from 'ctest --show-only=json-v1': datatypes_driver, cipher_driver, kernel_driver, rdbx_driver, replay_driver, roc_driver, srtp_driver, srtp_driver_not_in_place_io, test_srtp, test_srtp_policy, test_util, rcc_test, rtpw_test, rtpw_test_gcm (sha256 310eeead98b7)

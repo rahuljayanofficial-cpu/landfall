@@ -33,7 +33,7 @@ def main(argv=None):
     p.add_argument("--cmake", default=os.environ.get("LANDFALL_CMAKE") or shutil.which("cmake"),
                    help="cmake program, for CMake projects (env LANDFALL_CMAKE)")
     p.add_argument("--target-tool", dest="tools", action="append", default=[], metavar="NAME=PATH",
-                   help="a command the tests need that the target lacks, copied to the target (for example ps=<SDP>/target/qnx/x86_64/usr/bin/toybox)")
+                   help="a command the tests need that the target lacks, copied to the target (NAME=PATH of a host file; repeat for several)")
     p.add_argument("--try", dest="tries", action="append", default=[], metavar="PATCH",
                    help="a later patch (from a person or a model) for the gate; repeat for several, tried in order")
     r = sub.add_parser("report", help="write report.html again in a port folder (after adding logs/landfall-run.log)")

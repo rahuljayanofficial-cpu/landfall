@@ -108,6 +108,13 @@ python -m landfall port https://github.com/cisco/libsrtp.git --cmake /path/to/cm
 ```
 
 The port is written to `landfall-work/<name>/port/`, and every build and target log to `landfall-work/<name>/logs/`.
+Open `port/report.html` in a browser: one page, in plain words, with the result, the rule, every step and every
+test (click a test to see what it printed on QNX). `python -m landfall report <port folder>` writes it again,
+and it shows the run itself too once `logs/landfall-run.log` is in the folder (as in `examples/`).
+
+If the tests need a command that the target image lacks, `--target-tool NAME=PATH` copies a host file to the
+target as `NAME` and puts it on the tests' `PATH`; the report names it. (libsrtp's run with the SDP's `toybox` as
+`ps` showed that this toybox has no `ps` applet, so the example keeps the run without it.)
 
 Host tests for the rules, discovery, diagnosis and the gate's decision (no SDP or target needed):
 

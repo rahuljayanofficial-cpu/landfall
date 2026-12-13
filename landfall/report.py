@@ -77,8 +77,8 @@ def render(s, log_text=None):
     out.append('<h1 id="top">Landfall report &middot; %s</h1>' % _e(lib))
     out.append('<div class="big %s" id="headline"><span class="n">%d of %d</span> tests pass on QNX 8.0</div>'
                % (level, n, total))
-    out.append('<div class="sub">%s, from %s at commit <code>%s</code>.<br>Built with %s. Tested on %s.</div>'
-               % ("The library's own tests" if total else "No tests", _e(s["upstream"]), _e(s["commit"][:10]),
+    out.append('<div class="sub">%s, at upstream commit <code>%s</code>.<br>Built with %s. Tested on %s.</div>'
+               % ("The library's own tests" if total else "No tests", _e(s["commit"][:10]),
                   _e(s["toolchain"]), _e(s["target"] or "no target")))
     if total:
         out.append('<div class="bar"><i class="p" style="width:%.2f%%"></i><i class="f" style="width:%.2f%%"></i></div>'
@@ -145,9 +145,10 @@ def render(s, log_text=None):
                    % ", ".join("<code>%s</code> (the SDP's <code>%s</code>)" % (_e(k), _e(v)) for k, v in s["target_tools"].items()))
     out.append('<h2 id="folder">The port folder</h2><div class="sub">Next to this page: <code>patches/</code> (one commit per fix), '
                "<code>build-qnx.sh</code>, <code>run-tests-qnx.sh</code>, <code>frozen-tests.json</code>, "
-               "<code>results.json</code>%s and <code>logs/</code>. Apply the patches to a clone of the upstream commit "
+               "<code>results.json</code>%s and <code>logs/</code>. Apply the patches to a clone of %s at commit <code>%s</code> "
                "and build with the QNX SDP 8.0 environment loaded.</div>"
-               % (", <code>rejected/</code>" if tries and any(p["status"] == "rejected" for p in tries) else ""))
+               % (", <code>rejected/</code>" if tries and any(p["status"] == "rejected" for p in tries) else "",
+                  _e(s["upstream"]), _e(s["commit"][:10])))
     if log_text:
         out.append('<h2 id="log">The run, as Landfall printed it</h2><div class="log"><pre>%s</pre></div>' % _e(log_text.strip()))
     out.append('<div class="foot">Written by Landfall on %s from <code>results.json</code>.</div></main></body></html>'
